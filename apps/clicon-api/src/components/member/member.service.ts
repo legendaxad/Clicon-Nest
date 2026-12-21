@@ -6,17 +6,26 @@ import {
 	ChangePasswordInput,
 	ForgotPasswordInput,
 	LoginInput,
+	MemberAddressInput,
+	MemberCardInput,
 	MemberInput,
 	MembersInquiry,
 	ResetPasswordInput,
 	VerifyEmailInput,
 } from '../../libs/dto/member/member.input';
-import { MemberStatus, MemberType } from '../../libs/enums/member.enum';
+import { AddressType, MemberStatus, MemberType } from '../../libs/enums/member.enum';
 import { Direction, Message } from '../../libs/enums/common.enum';
 import { AuthService } from '../auth/auth.service';
 import { MemberUpdate, MemberUpdateByAdmin } from '../../libs/dto/member/member.update';
 import { StatisticModifier, T } from '../../libs/types/common';
-import { escapeRegex } from '../../libs/config';
+import {
+	escapeRegex,
+	getCardBrand,
+	isCardExpired,
+	isValidCardNumber,
+	MAX_SAVED_CARDS,
+	memberPrivateFields,
+} from '../../libs/config';
 import moment from 'moment';
 import { ViewService } from '../view/view.service';
 import { ViewGroup } from '../../libs/enums/view.enum';
@@ -191,6 +200,66 @@ export class MemberService {
 		);
 	}
 
+	public async updateMemberAddress(memberId: ObjectId, input: MemberAddressInput): Promise<Member> {
+		const targetKey = input.addressType === AddressType.BILLING ? 'memberBillingAddress' : 'memberShippingAddress';
+		const result: Member = await this.memberModel
+			.findOneAndUpdate(
+				{ _id: memberId, memberStatus: { $in: [MemberStatus.ACTIVE, MemberStatus.PENDING] } },
+				{ [targetKey]: input.address },
+				{ new: true },
+			)
+			.lean()
+			.exec();
+		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
+		return result;
+	}
+
+	public async addMemberCard(memberId: ObjectId, input: MemberCardInput): Promise<Member> {
+		const cardNumber = input.cardNumber.replace(/\s/g, '');
+		if (!isValidCardNumber(cardNumber)) throw new BadRequestException(Message.CARD_INVALID);
+		if (isCardExpired(input.cardExpiry)) throw new BadRequestException(Message.CARD_EXPIRED);
+
+		const card = {
+			cardBrand: getCardBrand(cardNumber),
+			cardLast4: cardNumber.slice(-4),
+			cardName: input.cardName.trim(),
+			cardExpiry: input.cardExpiry,
+		};
+		// the size check is in the filter, so two quick clicks can not pass the limit
+		const result: Member = await this.memberModel
+			.findOneAndUpdate(
+				{
+					_id: memberId,
+					[`memberCards.${MAX_SAVED_CARDS - 1}`]: { $exists: false },
+					memberCards: { $not: { $elemMatch: { cardLast4: card.cardLast4, cardExpiry: card.cardExpiry } } },
+				},
+				{ $push: { memberCards: card } },
+				{ new: true },
+			)
+			.lean()
+			.exec();
+		if (!result) throw new BadRequestException(Message.CARD_LIMIT);
+		return result;
+	}
+
+	public async removeMemberCard(memberId: ObjectId, cardId: ObjectId): Promise<Member> {
+		const result: Member = await this.memberModel
+			.findOneAndUpdate({ _id: memberId }, { $pull: { memberCards: { _id: cardId } } }, { new: true })
+			.lean()
+			.exec();
+		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
+		return result;
+	}
+
+	/** checkout pays with a saved card: the card must belong to the member and still be valid **/
+	public async getMemberCard(memberId: ObjectId, cardId: ObjectId) {
+		const member: Member = await this.memberModel.findById(memberId).select('memberCards').lean().exec();
+		const card = member?.memberCards?.find((ele) => String(ele._id) === String(cardId));
+		if (!card) throw new BadRequestException(Message.CARD_REQUIRED);
+		if (isCardExpired(card.cardExpiry)) throw new BadRequestException(Message.CARD_EXPIRED);
+		return card;
+	}
+
 	public async getMyProfile(memberId: ObjectId): Promise<Member> {
 		const result: Member = await this.memberModel.findById(memberId).lean().exec();
 		if (!result) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
@@ -205,7 +274,12 @@ export class MemberService {
 				$in: [MemberStatus.ACTIVE, MemberStatus.BLOCK],
 			},
 		};
-		const targetMember: Member = await this.memberModel.findOne(search).lean().exec();
+		const isMe = memberId && String(memberId) === String(targetId);
+		const targetMember: Member = await this.memberModel
+			.findOne(search)
+			.select(isMe ? {} : memberPrivateFields)
+			.lean()
+			.exec();
 		if (!targetMember) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 
 		if (memberId && String(memberId) !== String(targetId)) {

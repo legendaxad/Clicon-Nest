@@ -47,6 +47,9 @@ export enum Message {
 	WAIT_BEFORE_RESEND = 'Please wait a minute before asking for another code.',
 	ALREADY_VERIFIED = 'Your email is already verified.',
 	ALREADY_SUBSCRIBED = 'This email is already subscribed.',
+	CARD_LIMIT = 'This card is already saved, or you have saved the most cards (5).',
+	NOT_DELIVERED = 'You can rate a product after its order is delivered.',
+	USED_REVIEW = 'You already rated this product for this order.',
 }
 
 export enum Direction {

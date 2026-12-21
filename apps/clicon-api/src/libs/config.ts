@@ -1,6 +1,7 @@
 import { ObjectId } from 'bson';
 import { v4 as uuidv4 } from 'uuid';
 import * as path from 'path';
+import { CardBrand } from './enums/member.enum';
 
 export const availableMemberSorts = ['createdAt', 'updatedAt', 'memberOrders', 'memberReviews', 'memberSales'];
 
@@ -84,12 +85,20 @@ export const isValidCardNumber = (value: string): boolean => {
 };
 
 /** AGGREGATION **/
+/** never sent to other members: password, saved addresses and cards **/
+export const memberPrivateFields = {
+	memberPassword: 0,
+	memberBillingAddress: 0,
+	memberShippingAddress: 0,
+	memberCards: 0,
+};
+
 export const lookupMember = {
 	$lookup: {
 		from: 'members',
 		localField: 'memberId',
 		foreignField: '_id',
-		pipeline: [{ $project: { memberPassword: 0 } }],
+		pipeline: [{ $project: memberPrivateFields }],
 		as: 'memberData',
 	},
 };
@@ -99,7 +108,7 @@ export const lookupSeller = {
 		from: 'members',
 		localField: 'sellerId',
 		foreignField: '_id',
-		pipeline: [{ $project: { memberPassword: 0 } }],
+		pipeline: [{ $project: memberPrivateFields }],
 		as: 'sellerData',
 	},
 };
@@ -149,7 +158,7 @@ export const lookupFavorite = {
 		from: 'members',
 		localField: 'favoriteProduct.memberId',
 		foreignField: '_id',
-		pipeline: [{ $project: { memberPassword: 0 } }],
+		pipeline: [{ $project: memberPrivateFields }],
 		as: 'favoriteProduct.memberData',
 	},
 };
@@ -159,7 +168,7 @@ export const lookupVisit = {
 		from: 'members',
 		localField: 'visitedProduct.memberId',
 		foreignField: '_id',
-		pipeline: [{ $project: { memberPassword: 0 } }],
+		pipeline: [{ $project: memberPrivateFields }],
 		as: 'visitedProduct.memberData',
 	},
 };
@@ -169,3 +178,34 @@ export const CODE_MINUTES = 15;
 export const CODE_MAX_ATTEMPTS = 5;
 export const CODE_RESEND_SECONDS = 60;
 export const NEWSLETTER_COUPON = 'WELCOME5';
+
+/** Saved cards **/
+export const MAX_SAVED_CARDS = 5;
+
+export const getCardBrand = (cardNumber: string): CardBrand => {
+	const digits = cardNumber.replace(/\s/g, '');
+	if (/^4/.test(digits)) return CardBrand.VISA;
+	if (/^(5[1-5]|2[2-7])/.test(digits)) return CardBrand.MASTERCARD;
+	if (/^3[47]/.test(digits)) return CardBrand.AMEX;
+	return CardBrand.OTHER;
+};
+
+/** card expiry "MM/YY" is still valid until the end of that month **/
+export const isCardExpired = (cardExpiry: string): boolean => {
+	const [month, year] = cardExpiry.split('/').map((ele) => Number(ele));
+	const end = new Date(2000 + year, month, 1);
+	return end.getTime() <= Date.now();
+};
+
+/** Reviews **/
+export const availableReviewSorts = ['createdAt', 'reviewRating'];
+
+export const lookupReviewProduct = {
+	$lookup: {
+		from: 'products',
+		localField: 'productId',
+		foreignField: '_id',
+		pipeline: [{ $project: { productTitle: 1, productImages: 1, productPrice: 1, productSalePrice: 1 } }],
+		as: 'productData',
+	},
+};

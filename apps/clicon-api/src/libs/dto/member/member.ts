@@ -1,6 +1,28 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
 import { ObjectId } from 'mongoose';
-import { MemberAuthType, MemberStatus, MemberType } from '../../enums/member.enum';
+import { CardBrand, MemberAuthType, MemberStatus, MemberType } from '../../enums/member.enum';
+import { OrderAddress } from '../order/order';
+
+@ObjectType()
+export class MemberCard {
+	@Field(() => String)
+	_id: ObjectId;
+
+	@Field(() => CardBrand)
+	cardBrand: CardBrand;
+
+	@Field(() => String)
+	cardLast4: string;
+
+	@Field(() => String)
+	cardName: string;
+
+	@Field(() => String)
+	cardExpiry: string;
+
+	@Field(() => Date, { nullable: true })
+	createdAt?: Date;
+}
 
 @ObjectType()
 export class Member {
@@ -62,6 +84,16 @@ export class Member {
 
 	@Field(() => Int)
 	memberViews: number;
+
+	/** private: only returned to the member themself (getMyProfile, updates) **/
+	@Field(() => OrderAddress, { nullable: true })
+	memberBillingAddress?: OrderAddress;
+
+	@Field(() => OrderAddress, { nullable: true })
+	memberShippingAddress?: OrderAddress;
+
+	@Field(() => [MemberCard], { nullable: true })
+	memberCards?: MemberCard[];
 
 	@Field(() => Date, { nullable: true })
 	approvedAt?: Date;

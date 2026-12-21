@@ -1,6 +1,8 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
-import { IsEmail, IsIn, IsNotEmpty, IsOptional, Length, Matches, Max, Min } from 'class-validator';
-import { MemberStatus, MemberType } from '../../enums/member.enum';
+import { Type } from 'class-transformer';
+import { IsEmail, IsIn, IsNotEmpty, IsOptional, Length, Matches, Max, Min, ValidateNested } from 'class-validator';
+import { AddressType, MemberStatus, MemberType } from '../../enums/member.enum';
+import { OrderAddressInput } from '../order/order.input';
 import { Direction } from '../../enums/common.enum';
 import { availableMemberSorts } from '../../config';
 
@@ -103,6 +105,38 @@ export class VerifyEmailInput {
 	@Matches(/^[0-9]{6}$/, { message: 'code must be 6 digits' })
 	@Field(() => String)
 	code: string;
+}
+
+@InputType()
+export class MemberAddressInput {
+	@IsNotEmpty()
+	@Field(() => AddressType)
+	addressType: AddressType;
+
+	@IsNotEmpty()
+	@ValidateNested()
+	@Type(() => OrderAddressInput)
+	@Field(() => OrderAddressInput)
+	address: OrderAddressInput;
+}
+
+/** a saved card keeps the brand, last 4 digits, name and expiry; the CVC is never asked **/
+@InputType()
+export class MemberCardInput {
+	@IsNotEmpty()
+	@Length(2, 60)
+	@Field(() => String)
+	cardName: string;
+
+	@IsNotEmpty()
+	@Matches(/^[0-9\s]{13,23}$/, { message: 'cardNumber must be a card number' })
+	@Field(() => String)
+	cardNumber: string;
+
+	@IsNotEmpty()
+	@Matches(/^(0[1-9]|1[0-2])\/[0-9]{2}$/, { message: 'cardExpiry must look like MM/YY' })
+	@Field(() => String)
+	cardExpiry: string;
 }
 
 @InputType()

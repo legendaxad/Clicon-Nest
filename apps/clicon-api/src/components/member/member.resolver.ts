@@ -4,6 +4,8 @@ import {
 	ChangePasswordInput,
 	ForgotPasswordInput,
 	LoginInput,
+	MemberAddressInput,
+	MemberCardInput,
 	MemberInput,
 	MembersInquiry,
 	ResetPasswordInput,
@@ -71,6 +73,34 @@ export class MemberResolver {
 	): Promise<Member> {
 		console.log('Mutation: changePassword');
 		return await this.memberService.changePassword(memberId, input);
+	}
+
+	@UseGuards(AuthGuard)
+	@Mutation(() => Member)
+	public async updateMemberAddress(
+		@Args('input') input: MemberAddressInput,
+		@AuthMember('_id') memberId: ObjectId,
+	): Promise<Member> {
+		console.log('Mutation: updateMemberAddress');
+		return await this.memberService.updateMemberAddress(memberId, input);
+	}
+
+	@UseGuards(AuthGuard)
+	@Mutation(() => Member)
+	public async addMemberCard(
+		@Args('input') input: MemberCardInput,
+		@AuthMember('_id') memberId: ObjectId,
+	): Promise<Member> {
+		console.log('Mutation: addMemberCard');
+		return await this.memberService.addMemberCard(memberId, input);
+	}
+
+	@UseGuards(AuthGuard)
+	@Mutation(() => Member)
+	public async removeMemberCard(@Args('cardId') input: string, @AuthMember('_id') memberId: ObjectId): Promise<Member> {
+		console.log('Mutation: removeMemberCard');
+		const cardId = shapeIntoMongoObjectId(input);
+		return await this.memberService.removeMemberCard(memberId, cardId);
 	}
 
 	@UseGuards(AuthGuard)
