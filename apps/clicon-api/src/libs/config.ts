@@ -209,3 +209,6 @@ export const lookupReviewProduct = {
 		as: 'productData',
 	},
 };
+
+/** Blog **/
+export const availableBoardArticleSorts = ['createdAt', 'updatedAt', 'articleViews', 'articleLikes', 'articleComments'];
