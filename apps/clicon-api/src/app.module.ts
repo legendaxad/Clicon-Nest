@@ -17,6 +17,17 @@ import { T } from './libs/types/common';
 			playground: process.env.NODE_ENV !== 'production',
 			uploads: false,
 			autoSchemaFile: true,
+			/** live order status, stock and activity (graphql-ws, same /graphql path) **/
+			subscriptions: {
+				'graphql-ws': true,
+			},
+			/** http requests bring req, websocket ones bring connectionParams: guards read req.headers in both **/
+			context: ({ req, connectionParams }: T) => {
+				if (req) return { req };
+				const headers = connectionParams?.headers ?? connectionParams ?? {};
+				const authorization = headers.Authorization ?? headers.authorization;
+				return { req: { headers: { authorization }, body: {} } };
+			},
 			formatError: (error: T) => {
 				console.log(error?.message);
 				const message =

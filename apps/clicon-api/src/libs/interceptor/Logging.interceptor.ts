@@ -25,6 +25,12 @@ export class LoggingInterceptor implements NestInterceptor {
 		} else if (requestType === 'graphql') {
 			/* (1) Print Request */
 			const gqlContext = GqlExecutionContext.create(context);
+			const info = gqlContext.getInfo();
+			if (info?.operation?.operation === 'subscription') {
+				// websocket: there is no body and the result is a stream, so only the field name is logged
+				this.logger.log(`GraphQL-WS subscribe ${info.fieldName}`, 'REQUEST');
+				return next.handle();
+			}
 			this.logger.log(`GraphQL-API ${this.hidePasswords(gqlContext.getContext().req.body).slice(0, 75)} `, 'REQUEST');
 			/* (2) Errors handling via GraphQL */
 			/* (3) No Errors, giving Response below */
