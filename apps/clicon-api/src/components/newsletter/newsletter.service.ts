@@ -1,7 +1,8 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { Newsletter } from '../../libs/dto/newsletter/newsletter';
+import { Newsletter, Newsletters } from '../../libs/dto/newsletter/newsletter';
+import { OrdinaryInquiry } from '../../libs/dto/product/product.input';
 import { NewsletterInput } from '../../libs/dto/newsletter/newsletter.input';
 import { Message } from '../../libs/enums/common.enum';
 import { NEWSLETTER_COUPON } from '../../libs/config';
@@ -31,5 +32,22 @@ export class NewsletterService {
 			console.log('Error, Service.model:', err instanceof Error ? err.message : err);
 			throw new BadRequestException(Message.ALREADY_SUBSCRIBED);
 		}
+	}
+
+	/** ADMIN **/
+
+	public async getAllNewslettersByAdmin(input: OrdinaryInquiry): Promise<Newsletters> {
+		const result = await this.newsletterModel
+			.aggregate([
+				{ $sort: { createdAt: -1 } },
+				{
+					$facet: {
+						list: [{ $skip: (input.page - 1) * input.limit }, { $limit: input.limit }],
+						metaCounter: [{ $count: 'total' }],
+					},
+				},
+			])
+			.exec();
+		return result[0];
 	}
 }
