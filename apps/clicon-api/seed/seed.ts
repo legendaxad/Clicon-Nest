@@ -16,6 +16,7 @@ import ViewSchema from '../src/schemas/View.model';
 import LikeSchema from '../src/schemas/Like.model';
 import CouponSchema from '../src/schemas/Coupon.model';
 import OrderSchema from '../src/schemas/Order.model';
+import ReviewSchema from '../src/schemas/Review.model';
 import CodeSchema from '../src/schemas/Code.model';
 import NewsletterSchema from '../src/schemas/Newsletter.model';
 import { makeSlug } from '../src/libs/config';
@@ -51,9 +52,21 @@ async function seed() {
 	const Coupon = mongoose.model('Coupon', CouponSchema);
 	const Order = mongoose.model('Order', OrderSchema);
 	const Code = mongoose.model('Code', CodeSchema);
+	const Review = mongoose.model('Review', ReviewSchema);
 	const Newsletter = mongoose.model('Newsletter', NewsletterSchema);
 
-	const models: mongoose.Model<any>[] = [Member, Category, Product, View, Like, Coupon, Order, Code, Newsletter];
+	const models: mongoose.Model<any>[] = [
+		Member,
+		Category,
+		Product,
+		View,
+		Like,
+		Coupon,
+		Order,
+		Code,
+		Newsletter,
+		Review,
+	];
 	for (const model of models) {
 		await model.deleteMany({});
 		await model.syncIndexes();
@@ -181,6 +194,7 @@ async function seed() {
 		[OrderStatus.PACKAGING]: 'Your order is successfully verified and the seller is packing it.',
 		[OrderStatus.ON_THE_ROAD]: 'Your order is on the road. Our delivery man has picked it up.',
 		[OrderStatus.DELIVERED]: 'Your order has been delivered. Thank you for shopping at Clicon!',
+		[OrderStatus.CANCELLED]: 'You cancelled this order.',
 	};
 	const seedOrders = [
 		{
@@ -224,7 +238,8 @@ async function seed() {
 		},
 	];
 	let orderCount = 0;
-	for (const ele of seedOrders) {
+	const createSeedOrder = async (ele: (typeof seedOrders)[number]) => {
+		const created: any[] = [];
 		const placedAt = moment().subtract(ele.daysAgo, 'days').subtract(2, 'hours');
 		const lines = ele.items.map(([index, quantity]) => {
 			const product = products[index];
@@ -244,12 +259,15 @@ async function seed() {
 			};
 		});
 		const sellers = [...new Set(lines.map((line) => line.sellerId))];
-		const steps = flow.slice(0, flow.indexOf(ele.status) + 1);
+		const steps =
+			ele.status === OrderStatus.CANCELLED
+				? [OrderStatus.PLACED, OrderStatus.CANCELLED]
+				: flow.slice(0, flow.indexOf(ele.status) + 1);
 		for (const [index, sellerId] of sellers.entries()) {
 			const items = lines.filter((line) => line.sellerId === sellerId).map(({ sellerId: _, ...item }) => item);
 			const subtotal = items.reduce((sum, item) => sum + item.itemPrice * item.itemQuantity, 0);
 			const shipping = index === 0 && subtotal < 100 ? 10 : 0;
-			await Order.create({
+			const order = await Order.create({
 				orderCode: sellers.length > 1 ? `${ele.code}-${index + 1}` : ele.code,
 				orderGroupCode: ele.code,
 				orderStatus: ele.status,
@@ -274,15 +292,101 @@ async function seed() {
 				})),
 				expectedAt: placedAt.clone().add(5, 'days').toDate(),
 				deliveredAt: ele.status === OrderStatus.DELIVERED ? placedAt.clone().add(54, 'hours').toDate() : undefined,
+				cancelledAt: ele.status === OrderStatus.CANCELLED ? placedAt.clone().add(5, 'hours').toDate() : undefined,
 				memberId: memberIds[ele.buyer],
 				sellerId: new mongoose.Types.ObjectId(sellerId),
 				createdAt: placedAt.toDate(),
 			});
+			created.push(order);
 			await Member.updateOne({ _id: sellerId }, { $inc: { memberSales: 1 } });
 			orderCount++;
 		}
 		await Member.updateOne({ _id: memberIds[ele.buyer] }, { $inc: { memberOrders: 1 } });
+		return created;
+	};
+	for (const ele of seedOrders) await createSeedOrder(ele);
+
+	/** REVIEWS: every review comes from a real delivered order, so the buyers also get a long order history **/
+	const reviewTexts: { [rating: number]: string[] } = {
+		5: [
+			'Excellent product, works exactly as described. Fast delivery too.',
+			'Love it! Great quality for the price and the seller packed it very well.',
+			'Perfect. I use it every day and it has been flawless so far.',
+		],
+		4: [
+			'Very good overall. Battery and build are great, the box was a bit damaged.',
+			'Good value. Setup took a few minutes but it works well.',
+			'Happy with it, would buy again. Shipping took a day longer than expected.',
+		],
+		3: ['It is okay. Does the job, but I expected a little more for this price.'],
+		2: ['Not great. It works, but the quality feels cheap.'],
+	};
+	const reviewers = ['buyer1', 'buyer2', 'buyer3'];
+	let reviewCount = 0;
+	for (const [index, ele] of seedProducts.entries()) {
+		const howMany = index % 4 === 3 ? 0 : (index % 3) + 1;
+		for (let r = 0; r < howMany; r++) {
+			const buyer = reviewers[(index + r) % reviewers.length];
+			const [order] = await createSeedOrder({
+				buyer: buyer,
+				code: String(30000000 + index * 10 + r),
+				daysAgo: 25 + ((index * 7 + r * 13) % 90),
+				status: OrderStatus.DELIVERED,
+				method: [PaymentMethod.CARD, PaymentMethod.PAYPAL, PaymentMethod.CASH][(index + r) % 3],
+				items: [[index, 1]],
+			});
+			// ratings stay close to the rating in the seed data
+			const rating = Math.max(2, Math.min(5, Math.round(ele.rating) - (r === 2 ? 1 : 0)));
+			const pool = reviewTexts[rating];
+			await Review.create({
+				reviewRating: rating,
+				reviewContent: pool[(index + r) % pool.length],
+				reviewReply: r === 0 && index % 2 === 0 ? 'Thank you for your review! We are glad you like it.' : undefined,
+				repliedAt: r === 0 && index % 2 === 0 ? order.createdAt : undefined,
+				productId: order.orderItems[0].productId,
+				orderId: order._id,
+				memberId: memberIds[buyer],
+				sellerId: order.sellerId,
+				createdAt: moment(order.deliveredAt).add(1, 'days').toDate(),
+			});
+			await Member.updateOne({ _id: order.sellerId }, { $inc: { memberReviews: 1 } });
+			reviewCount++;
+		}
 	}
+	// one cancelled order, so every tab of Order History has something
+	await createSeedOrder({
+		buyer: 'buyer1',
+		code: '64028173',
+		daysAgo: 9,
+		status: OrderStatus.CANCELLED,
+		method: PaymentMethod.CASH,
+		items: [[17, 1]],
+	});
+	const ratingStats = await Review.aggregate([
+		{ $group: { _id: '$productId', total: { $sum: 1 }, average: { $avg: '$reviewRating' } } },
+	]);
+	await Product.updateMany({}, { productReviews: 0, productRating: 0 });
+	for (const stat of ratingStats) {
+		await Product.updateOne(
+			{ _id: stat._id },
+			{ productReviews: stat.total, productRating: Math.round(stat.average * 10) / 10 },
+		);
+	}
+
+	/** SAVED ADDRESS AND CARDS for kevin (screens 27, 31, 34) **/
+	const kevinAddress = await addressOf('buyer1');
+	await Member.updateOne(
+		{ _id: memberIds.buyer1 },
+		{
+			memberPhone: '+1-202-555-0118',
+			memberBillingAddress: kevinAddress,
+			memberShippingAddress: kevinAddress,
+			memberCards: [
+				{ cardBrand: 'VISA', cardLast4: '4242', cardName: 'Kevin Brown', cardExpiry: '08/29' },
+				{ cardBrand: 'MASTERCARD', cardLast4: '4444', cardName: 'Kevin Brown', cardExpiry: '11/28' },
+			],
+		},
+	);
 
 	/** COUNTERS **/
 	for (const key of Object.keys(categoryIds)) {
@@ -295,7 +399,7 @@ async function seed() {
 	}
 
 	console.log(
-		`Seed: ${seedMembers.length} members, ${seedCategories.length} categories, ${seedProducts.length} products, ${coupons.length} coupons, ${orderCount} orders`,
+		`Seed: ${seedMembers.length} members, ${seedCategories.length} categories, ${seedProducts.length} products, ${coupons.length} coupons, ${orderCount} orders, ${reviewCount} reviews`,
 	);
 	console.log('Seed: admin@clicon.com / admin1234, techstore@clicon.com / seller1234, kevin@clicon.com / buyer1234');
 	console.log('Seed: coupons CLICON10, SAVE50, WELCOME5. Track order #96459761 with kevin@clicon.com');
