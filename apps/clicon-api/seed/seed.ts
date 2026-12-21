@@ -307,7 +307,9 @@ async function seed() {
 				paymentStatus:
 					ele.method === PaymentMethod.CASH && ele.status !== OrderStatus.DELIVERED
 						? PaymentStatus.UNPAID
-						: PaymentStatus.PAID,
+						: ele.status === OrderStatus.CANCELLED
+							? PaymentStatus.REFUNDED
+							: PaymentStatus.PAID,
 				orderPaymentCard: ele.method === PaymentMethod.CARD ? '•••• 4242' : undefined,
 				orderItems: items,
 				orderSubtotal: subtotal,
