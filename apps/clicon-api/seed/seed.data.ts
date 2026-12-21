@@ -1,3 +1,4 @@
+import { BoardArticleCategory } from '../src/libs/enums/board-article.enum';
 import { MemberStatus, MemberType } from '../src/libs/enums/member.enum';
 import { ProductLabel, ProductOptionGroup } from '../src/libs/enums/product.enum';
 
@@ -950,4 +951,168 @@ export const seedProducts: SeedProduct[] = [
 		sold: 5200,
 		views: 8400,
 	},
+];
+
+/** BLOG (screens 01, 25, 26): written by the Clicon team, content paragraphs split by an empty line **/
+export interface SeedArticle {
+	category: BoardArticleCategory;
+	title: string;
+	summary: string;
+	content: string[];
+	image: string;
+	tags: string[];
+	daysAgo: number;
+	views: number;
+}
+
+export const seedArticles: SeedArticle[] = [
+	{
+		category: BoardArticleCategory.GUIDES,
+		title: 'How to choose the right laptop for work and study in 2027',
+		summary:
+			'Screen size, battery, memory and ports: a simple checklist that helps you pick a laptop you will still like in three years.',
+		content: [
+			'Buying a laptop is easier when you start from how you will use it, not from the spec sheet. Write down the three things you do most: writing and browsing, photo or video editing, or coding and gaming.',
+			'For everyday work, 16 GB of memory and a fast SSD matter more than the newest processor. A 512 GB drive is the sweet spot for most people, and cloud storage can cover the rest.',
+			'Battery life is the feature people regret skipping. Look for real tests of at least ten hours of web browsing, and remember that bright high refresh screens use more power.',
+			'Finally, count the ports you need every day. If you use an external monitor, a card reader or a wired network, a USB-C hub can help, but built in ports are always more reliable.',
+		],
+		image: 'macbook-pro-16',
+		tags: ['Laptop', 'Macbook', 'Buying Guide'],
+		daysAgo: 2,
+		views: 1240,
+	},
+	{
+		category: BoardArticleCategory.REVIEWS,
+		title: 'iPhone 11 three years later: is it still worth buying?',
+		summary:
+			'We used an iPhone 11 as our only phone for a month. Here is how the camera, battery and software hold up today.',
+		content: [
+			'The iPhone 11 is still one of the most popular phones in our store, mostly because of its price. We wanted to know if it still feels fast enough for daily use.',
+			'Apps open quickly and the phone still gets the latest software updates. Games run well on medium settings, and the speakers are loud and clear.',
+			'The night mode camera is the highlight. Photos in good light look great, and the ultra wide lens is fun for travel. Video is still among the best in its class.',
+			'Battery health is the thing to check. A new battery gives a full day of normal use, so if you buy a used one, ask for a battery health above 85 percent.',
+		],
+		image: 'iphone-11',
+		tags: ['iPhone', 'Smartphone', 'Review'],
+		daysAgo: 5,
+		views: 980,
+	},
+	{
+		category: BoardArticleCategory.GAMING,
+		title: 'PS5 setup tips: ten settings to change on day one',
+		summary:
+			'Turn on performance mode, set up game presets and save storage space with these quick settings for your new console.',
+		content: [
+			'A new PlayStation 5 works out of the box, but a few settings make games look and feel better. Open Settings, then Saved Data and Game/App Settings to find most of them.',
+			'Set Game Presets to Performance Mode if you prefer smooth frame rates, or Resolution Mode for sharper pictures. Many games read this setting automatically.',
+			'Turn on HDR only if your TV supports it, and run the HDR adjustment once. Then go to Video Output and allow 120 Hz output for supported games.',
+			'Storage fills up fast. Turn off automatic trophy videos and screenshots under Captures, and add an M.2 SSD when you are ready to grow your library.',
+		],
+		image: 'ps5-console',
+		tags: ['PlayStation', 'Game', 'Tips'],
+		daysAgo: 8,
+		views: 2210,
+	},
+	{
+		category: BoardArticleCategory.NEWS,
+		title: 'Drones for beginners: rules you need to know before your first flight',
+		summary: 'Registration, flight height and no fly zones explained in plain words, plus the best places to practise.',
+		content: [
+			'Small camera drones are more popular than ever, and most countries now have simple rules for hobby pilots. Learning them before your first flight keeps you and others safe.',
+			'In many places you need to register a drone that weighs more than 250 grams and pass a short online test. Keep the drone in sight and below 120 metres.',
+			'Airports, stadiums and many city parks are no fly zones. The DJI Fly app shows most restricted areas on its map, and it warns you before take off.',
+			'Start in a large open field on a calm day. Practise hovering, slow turns and landing before you try fast flights or follow modes.',
+		],
+		image: 'dji-drone',
+		tags: ['Drone', 'News', 'Camera'],
+		daysAgo: 11,
+		views: 640,
+	},
+	{
+		category: BoardArticleCategory.REVIEWS,
+		title: 'Beats Solo3 review: the wireless headphones that never die',
+		summary: 'Forty hours of battery and a fold flat design. We tested the Beats Solo3 on a week of commutes.',
+		content: [
+			'The Beats Solo3 have been around for a while, and the reason is simple: the battery lasts up to forty hours, and five minutes of charging gives three hours of music.',
+			'Sound is bass heavy but clear, which works well for pop and hip hop. The on ear design is light, though some people may feel pressure after a few hours.',
+			'Pairing with an iPhone takes one tap, and Android pairing is just as easy through Bluetooth settings. The controls on the ear cup are simple and reliable.',
+			'There is no noise cancelling, so they are better for walks and the office than for long flights. At their current price they are still a great everyday pick.',
+		],
+		image: 'beats-solo3',
+		tags: ['Headphone', 'Beats', 'Review'],
+		daysAgo: 15,
+		views: 870,
+	},
+	{
+		category: BoardArticleCategory.GUIDES,
+		title: 'Ultrawide monitors: who needs one and how to set it up',
+		summary:
+			'A 49 inch curved screen replaces two monitors. Here is how to choose the right size, resolution and stand.',
+		content: [
+			'Ultrawide monitors give you the space of two screens without a gap in the middle. They are great for spreadsheets, video timelines and racing games.',
+			'Check your desk first. A 49 inch monitor needs a deep desk of at least 70 cm, and many people add a monitor arm to free up space.',
+			'Match the resolution to your computer. A 5120 by 1440 screen needs a strong graphics card for gaming, while office work runs fine on most laptops with USB-C.',
+			'Use window snapping tools to split the screen into two or three areas. On Windows, hold the Windows key and use the arrow keys to place windows quickly.',
+		],
+		image: 'samsung-odyssey-g9',
+		tags: ['Monitor', 'Samsung', 'Setup'],
+		daysAgo: 19,
+		views: 410,
+	},
+	{
+		category: BoardArticleCategory.DEALS,
+		title: 'Best smart TV deals this week: up to 30% off 4K screens',
+		summary:
+			'Our team picked the best 4K and smart TV offers this week, from 43 inch bedroom TVs to 57 inch living room screens.',
+		content: [
+			'This week brings some of the best prices of the season on 4K smart TVs. Use the coupon CLICON10 at checkout for an extra 10 percent off orders over 100 dollars.',
+			'For a living room, a 55 to 65 inch screen is a good size if you sit about two metres away. Look for HDR10 and Dolby Vision support for brighter films.',
+			'Gamers should check for HDMI 2.1 ports and a 120 Hz panel. They make games on new consoles look much smoother.',
+			'Deals end on Sunday or when the stock runs out, so add your favourite TV to the wishlist to get a quick reminder of the price.',
+		],
+		image: 'smart-tv-57',
+		tags: ['TV', 'Deals', 'Coupon'],
+		daysAgo: 23,
+		views: 1530,
+	},
+	{
+		category: BoardArticleCategory.GAMING,
+		title: 'Xbox Elite controller: five tricks to play like a pro',
+		summary: 'Back paddles, custom profiles and adjustable sticks can change how you play. Here is how to set them up.',
+		content: [
+			'The Xbox Elite controller looks like a normal gamepad, but its real power is in the settings. Open the Xbox Accessories app to start.',
+			'Map jump and crouch to the back paddles. You can then move and aim without taking your thumbs off the sticks.',
+			'Create one profile for shooters and one for racing games. The button in the middle of the controller switches between three profiles.',
+			'Use the hair trigger locks in fast shooters, and change the stick tension until aiming feels natural. Small changes make a big difference.',
+		],
+		image: 'xbox-elite-controller',
+		tags: ['Xbox', 'Game', 'Controller'],
+		daysAgo: 28,
+		views: 760,
+	},
+	{
+		category: BoardArticleCategory.NEWS,
+		title: 'Working from home? The webcam and light setup we recommend',
+		summary: 'Look sharp in every video call with a simple webcam, a small light and a few camera settings.',
+		content: [
+			'Laptop cameras are often the weakest part of a video call. A 1080p webcam on top of your monitor makes the biggest difference for the money.',
+			'Light matters more than the camera. Sit facing a window, or put a small LED light behind your screen so your face is evenly lit.',
+			'Place the camera at eye level and leave a little space above your head. This looks more natural than a camera looking up from a desk.',
+			'Finally, turn off auto focus if the image keeps hunting, and set exposure manually in the Logitech software for a steady picture.',
+		],
+		image: 'logitech-webcam',
+		tags: ['Webcam', 'Work', 'Setup'],
+		daysAgo: 33,
+		views: 350,
+	},
+];
+
+export const seedArticleComments: string[] = [
+	'Great article, this helped me a lot. Thank you!',
+	'I bought one last month after reading your guide and I am very happy with it.',
+	'Could you write a similar post for budget options?',
+	'Very clear explanation. The tips at the end were the most useful part for me.',
+	'I did not know about that setting, it made a real difference.',
+	'Nice read. Waiting for the next one!',
 ];

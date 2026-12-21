@@ -19,20 +19,26 @@ import OrderSchema from '../src/schemas/Order.model';
 import ReviewSchema from '../src/schemas/Review.model';
 import CodeSchema from '../src/schemas/Code.model';
 import NewsletterSchema from '../src/schemas/Newsletter.model';
+import BoardArticleSchema from '../src/schemas/BoardArticle.model';
+import CommentSchema from '../src/schemas/Comment.model';
+import InquirySchema from '../src/schemas/Inquiry.model';
 import { makeSlug } from '../src/libs/config';
 import { MemberStatus } from '../src/libs/enums/member.enum';
 import { CouponType } from '../src/libs/enums/coupon.enum';
 import { OrderStatus, PaymentMethod, PaymentStatus } from '../src/libs/enums/order.enum';
-import { seedCategories, seedMembers, seedProducts } from './seed.data';
+import { CommentGroup } from '../src/libs/enums/comment.enum';
+import { InquiryStatus } from '../src/libs/enums/inquiry.enum';
+import { LikeGroup } from '../src/libs/enums/like.enum';
+import { seedArticleComments, seedArticles, seedCategories, seedMembers, seedProducts } from './seed.data';
 
 const ROOT = path.join(__dirname, '../../..');
-const IMAGES = path.join(__dirname, 'images/product');
+const IMAGES = path.join(__dirname, 'images');
 
-const copyImage = (name: string, target: string): string => {
+const copyImage = (name: string, target: string, from = 'product'): string => {
 	const dir = path.join(ROOT, 'uploads', target);
 	fs.mkdirSync(dir, { recursive: true });
 	const fileName = `seed-${name}.jpg`;
-	fs.copyFileSync(path.join(IMAGES, `${name}.jpg`), path.join(dir, fileName));
+	fs.copyFileSync(path.join(IMAGES, from, `${name}.jpg`), path.join(dir, fileName));
 	return `uploads/${target}/${fileName}`;
 };
 
@@ -54,6 +60,9 @@ async function seed() {
 	const Code = mongoose.model('Code', CodeSchema);
 	const Review = mongoose.model('Review', ReviewSchema);
 	const Newsletter = mongoose.model('Newsletter', NewsletterSchema);
+	const BoardArticle = mongoose.model('BoardArticle', BoardArticleSchema);
+	const Comment = mongoose.model('Comment', CommentSchema);
+	const Inquiry = mongoose.model('Inquiry', InquirySchema);
 
 	const models: mongoose.Model<any>[] = [
 		Member,
@@ -66,6 +75,9 @@ async function seed() {
 		Code,
 		Newsletter,
 		Review,
+		BoardArticle,
+		Comment,
+		Inquiry,
 	];
 	for (const model of models) {
 		await model.deleteMany({});
@@ -388,6 +400,60 @@ async function seed() {
 		},
 	);
 
+	/** BLOG: articles by the Clicon team, comments and likes by the buyers **/
+	const commenters = ['buyer1', 'buyer2', 'buyer3', 'techstore'];
+	let commentCount = 0;
+	for (const [index, ele] of seedArticles.entries()) {
+		const createdAt = moment().subtract(ele.daysAgo, 'days').toDate();
+		const article = await BoardArticle.create({
+			articleCategory: ele.category,
+			articleTitle: ele.title,
+			articleSummary: ele.summary,
+			articleContent: ele.content.join('\n\n'),
+			articleImage: copyImage(ele.image, 'article', 'article'),
+			articleTags: ele.tags,
+			articleViews: ele.views,
+			memberId: memberIds.admin,
+			createdAt: createdAt,
+		});
+		const howMany = 1 + (index % 4);
+		for (let c = 0; c < howMany; c++) {
+			await Comment.create({
+				commentGroup: CommentGroup.ARTICLE,
+				commentContent: seedArticleComments[(index + c) % seedArticleComments.length],
+				commentRefId: article._id,
+				memberId: memberIds[commenters[(index + c) % commenters.length]],
+				createdAt: moment(createdAt)
+					.add(c + 1, 'hours')
+					.toDate(),
+			});
+			commentCount++;
+		}
+		const likers = ['buyer1', 'buyer2', 'buyer3'].slice(0, (index % 3) + 1);
+		for (const key of likers) {
+			await Like.create({ likeGroup: LikeGroup.ARTICLE, likeRefId: article._id, memberId: memberIds[key] });
+		}
+		await BoardArticle.updateOne({ _id: article._id }, { articleComments: howMany, articleLikes: likers.length });
+	}
+
+	/** SUPPORT: a few messages for the admin inbox **/
+	await Inquiry.create([
+		{
+			inquiryName: 'Kevin Brown',
+			inquiryEmail: 'kevin@clicon.com',
+			inquirySubject: 'Change my delivery address',
+			inquiryMessage: 'Hi, I placed order #96459761 and moved last week. Can I still change the delivery address?',
+			memberId: memberIds.buyer1,
+		},
+		{
+			inquiryStatus: InquiryStatus.ANSWERED,
+			inquiryName: 'Lisa Park',
+			inquiryEmail: 'lisa.park@example.com',
+			inquirySubject: 'Do you ship to Canada?',
+			inquiryMessage: 'I would like to buy a PS5 bundle. Do you ship to Toronto and how long does it take?',
+		},
+	]);
+
 	/** COUNTERS **/
 	for (const key of Object.keys(categoryIds)) {
 		const count = await Product.countDocuments({ productCategoryId: categoryIds[key] });
@@ -399,7 +465,7 @@ async function seed() {
 	}
 
 	console.log(
-		`Seed: ${seedMembers.length} members, ${seedCategories.length} categories, ${seedProducts.length} products, ${coupons.length} coupons, ${orderCount} orders, ${reviewCount} reviews`,
+		`Seed: ${seedMembers.length} members, ${seedCategories.length} categories, ${seedProducts.length} products, ${coupons.length} coupons, ${orderCount} orders, ${reviewCount} reviews, ${seedArticles.length} articles, ${commentCount} comments`,
 	);
 	console.log('Seed: admin@clicon.com / admin1234, techstore@clicon.com / seller1234, kevin@clicon.com / buyer1234');
 	console.log('Seed: coupons CLICON10, SAVE50, WELCOME5. Track order #96459761 with kevin@clicon.com');
