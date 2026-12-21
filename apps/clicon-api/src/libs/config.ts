@@ -20,3 +20,106 @@ export const getSerialForImage = (filename: string) => {
 	const ext = path.parse(filename).ext;
 	return uuidv4() + ext;
 };
+
+/** PRODUCT **/
+export const availableProductSorts = [
+	'createdAt',
+	'updatedAt',
+	'productFinalPrice',
+	'productViews',
+	'productLikes',
+	'productSold',
+	'productRating',
+	'productRank',
+	'productStock',
+];
+export const availableCategorySorts = ['categoryOrder', 'categoryName', 'categoryProducts', 'createdAt'];
+
+/** prices are stored in USD, the top bar switch converts with these fixed rates **/
+export const currencyRates = [
+	{ currencyCode: 'USD', currencySymbol: '$', currencyRate: 1 },
+	{ currencyCode: 'EUR', currencySymbol: '€', currencyRate: 0.92 },
+	{ currencyCode: 'KRW', currencySymbol: '₩', currencyRate: 1380 },
+	{ currencyCode: 'UZS', currencySymbol: "so'm", currencyRate: 12650 },
+];
+
+export const makeSlug = (text: string): string => {
+	return text
+		.toLowerCase()
+		.trim()
+		.replace(/[^a-z0-9\s-]/g, '')
+		.replace(/\s+/g, '-')
+		.replace(/-+/g, '-')
+		.slice(0, 80);
+};
+
+/** AGGREGATION **/
+export const lookupMember = {
+	$lookup: {
+		from: 'members',
+		localField: 'memberId',
+		foreignField: '_id',
+		pipeline: [{ $project: { memberPassword: 0 } }],
+		as: 'memberData',
+	},
+};
+
+export const lookupCategory = {
+	$lookup: {
+		from: 'categories',
+		localField: 'productCategoryId',
+		foreignField: '_id',
+		as: 'categoryData',
+	},
+};
+
+export const lookupAuthMemberLiked = (memberId: any, targetRefId: string = '$_id') => {
+	return {
+		$lookup: {
+			from: 'likes',
+			let: {
+				localLikeRefId: targetRefId,
+				localMemberId: memberId,
+				localMyFavorite: true,
+			},
+			pipeline: [
+				{
+					$match: {
+						$expr: {
+							$and: [{ $eq: ['$likeRefId', '$$localLikeRefId'] }, { $eq: ['$memberId', '$$localMemberId'] }],
+						},
+					},
+				},
+				{
+					$project: {
+						_id: 0,
+						memberId: 1,
+						likeRefId: 1,
+						myFavorite: '$$localMyFavorite',
+					},
+				},
+			],
+			as: 'meLiked',
+		},
+	};
+};
+
+export const lookupFavorite = {
+	$lookup: {
+		from: 'members',
+		localField: 'favoriteProduct.memberId',
+		foreignField: '_id',
+		pipeline: [{ $project: { memberPassword: 0 } }],
+		as: 'favoriteProduct.memberData',
+	},
+};
+
+export const lookupVisit = {
+	$lookup: {
+		from: 'members',
+		localField: 'visitedProduct.memberId',
+		foreignField: '_id',
+		pipeline: [{ $project: { memberPassword: 0 } }],
+		as: 'visitedProduct.memberData',
+	},
+};

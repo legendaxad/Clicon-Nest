@@ -21,6 +21,11 @@ export enum Message {
 	NOT_ALLOWED_REQUEST = 'This request is not allowed.',
 	PROVIDE_ALLOWED_FORMAT = 'Invalid file format. Please upload a supported format.',
 	NOT_ALLOWED_TARGET = 'This upload target is not allowed.',
+	SELLER_NOT_APPROVED = 'Your store is waiting for approval. You can add products once it is approved.',
+	NO_CATEGORY = 'This category does not exist.',
+	USED_PRODUCT_SKU = 'You already have a product with this SKU.',
+	USED_CATEGORY_SLUG = 'A category with this name already exists.',
+	SALE_PRICE_TOO_HIGH = 'Sale price must be lower than the regular price.',
 }
 
 export enum Direction {
