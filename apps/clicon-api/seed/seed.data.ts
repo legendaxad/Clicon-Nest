@@ -1116,3 +1116,17 @@ export const seedArticleComments: string[] = [
 	'I did not know about that setting, it made a real difference.',
 	'Nice read. Waiting for the next one!',
 ];
+
+/** shoppers without a known password use: they only fill the admin charts and member lists **/
+export const seedShoppers: { name: string; joinedDaysAgo: number }[] = [
+	{ name: 'Annette Black', joinedDaysAgo: 85 },
+	{ name: 'Devon Lane', joinedDaysAgo: 70 },
+	{ name: 'Jacob Jones', joinedDaysAgo: 52 },
+	{ name: 'Jane Cooper', joinedDaysAgo: 40 },
+	{ name: 'Darrell Steward', joinedDaysAgo: 28 },
+	{ name: 'Courtney Henry', joinedDaysAgo: 19 },
+	{ name: 'Ralph Edwards', joinedDaysAgo: 11 },
+	{ name: 'Esther Howard', joinedDaysAgo: 6 },
+	{ name: 'Guy Hawkins', joinedDaysAgo: 3 },
+	{ name: 'Theresa Webb', joinedDaysAgo: 1 },
+];

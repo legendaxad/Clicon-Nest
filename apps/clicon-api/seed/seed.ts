@@ -23,13 +23,20 @@ import BoardArticleSchema from '../src/schemas/BoardArticle.model';
 import CommentSchema from '../src/schemas/Comment.model';
 import InquirySchema from '../src/schemas/Inquiry.model';
 import { makeSlug } from '../src/libs/config';
-import { MemberStatus } from '../src/libs/enums/member.enum';
+import { MemberStatus, MemberType } from '../src/libs/enums/member.enum';
 import { CouponType } from '../src/libs/enums/coupon.enum';
 import { OrderStatus, PaymentMethod, PaymentStatus } from '../src/libs/enums/order.enum';
 import { CommentGroup } from '../src/libs/enums/comment.enum';
 import { InquiryStatus } from '../src/libs/enums/inquiry.enum';
 import { LikeGroup } from '../src/libs/enums/like.enum';
-import { seedArticleComments, seedArticles, seedCategories, seedMembers, seedProducts } from './seed.data';
+import {
+	seedArticleComments,
+	seedArticles,
+	seedCategories,
+	seedMembers,
+	seedProducts,
+	seedShoppers,
+} from './seed.data';
 
 const ROOT = path.join(__dirname, '../../..');
 const IMAGES = path.join(__dirname, 'images');
@@ -98,6 +105,18 @@ async function seed() {
 			memberVerified: !['buyer3', 'newshop'].includes(key),
 		});
 		memberIds[key] = member._id;
+	}
+	for (const [index, ele] of seedShoppers.entries()) {
+		const createdAt = moment().subtract(ele.joinedDaysAgo, 'days').toDate();
+		const member = await Member.create({
+			memberType: MemberType.USER,
+			memberEmail: `${ele.name.toLowerCase().replace(' ', '.')}@example.com`,
+			memberFullName: ele.name,
+			memberPassword: await bcrypt.hash(`shopper-${index}-${Date.now()}`, 10),
+			memberVerified: true,
+			createdAt: createdAt,
+		});
+		memberIds[`shopper${index}`] = member._id;
 	}
 
 	/** CATEGORIES **/
@@ -318,6 +337,49 @@ async function seed() {
 	};
 	for (const ele of seedOrders) await createSeedOrder(ele);
 
+	/** SALES HISTORY: 60 days of orders that slowly grow, so the admin and seller charts have a real shape **/
+	let randomSeed = 7;
+	const random = () => {
+		randomSeed = (randomSeed * 16807) % 2147483647;
+		return (randomSeed - 1) / 2147483646;
+	};
+	const methods = [
+		PaymentMethod.CARD,
+		PaymentMethod.CARD,
+		PaymentMethod.PAYPAL,
+		PaymentMethod.CASH,
+		PaymentMethod.VENMO,
+		PaymentMethod.AMAZON_PAY,
+	];
+	const shoppers = ['buyer1', 'buyer2', 'buyer3', ...seedShoppers.map((_, index) => `shopper${index}`)];
+	let historyCode = 40000000;
+	for (let daysAgo = 59; daysAgo >= 1; daysAgo--) {
+		const perDay = 1 + Math.floor(random() * (2 + (60 - daysAgo) / 18));
+		for (let n = 0; n < perDay; n++) {
+			const buyer = shoppers[Math.floor(random() * shoppers.length)];
+			if (buyer.startsWith('shopper') && seedShoppers[Number(buyer.slice(7))].joinedDaysAgo < daysAgo) continue;
+			let status = OrderStatus.DELIVERED;
+			if (random() < 0.06) status = OrderStatus.CANCELLED;
+			else if (daysAgo <= 1) status = random() < 0.5 ? OrderStatus.PLACED : OrderStatus.PACKAGING;
+			else if (daysAgo <= 2) status = OrderStatus.PACKAGING;
+			else if (daysAgo <= 5) status = random() < 0.6 ? OrderStatus.ON_THE_ROAD : OrderStatus.DELIVERED;
+			const lines = 1 + Math.floor(random() * 2);
+			const items: number[][] = [];
+			for (let l = 0; l < lines; l++) {
+				const index = Math.floor(random() * seedProducts.length);
+				if (!items.some(([used]) => used === index)) items.push([index, random() < 0.8 ? 1 : 2]);
+			}
+			await createSeedOrder({
+				buyer: buyer,
+				code: String(historyCode++),
+				daysAgo: daysAgo,
+				status: status,
+				method: methods[Math.floor(random() * methods.length)],
+				items: items,
+			});
+		}
+	}
+
 	/** REVIEWS: every review comes from a real delivered order, so the buyers also get a long order history **/
 	const reviewTexts: { [rating: number]: string[] } = {
 		5: [
@@ -465,7 +527,7 @@ async function seed() {
 	}
 
 	console.log(
-		`Seed: ${seedMembers.length} members, ${seedCategories.length} categories, ${seedProducts.length} products, ${coupons.length} coupons, ${orderCount} orders, ${reviewCount} reviews, ${seedArticles.length} articles, ${commentCount} comments`,
+		`Seed: ${seedMembers.length + seedShoppers.length} members, ${seedCategories.length} categories, ${seedProducts.length} products, ${coupons.length} coupons, ${orderCount} orders, ${reviewCount} reviews, ${seedArticles.length} articles, ${commentCount} comments`,
 	);
 	console.log('Seed: admin@clicon.com / admin1234, techstore@clicon.com / seller1234, kevin@clicon.com / buyer1234');
 	console.log('Seed: coupons CLICON10, SAVE50, WELCOME5. Track order #96459761 with kevin@clicon.com');
