@@ -49,6 +49,9 @@ export class Review {
 
 	@Field(() => Product, { nullable: true })
 	productData?: Product;
+
+	@Field(() => Member, { nullable: true })
+	sellerData?: Member;
 }
 
 /** how many 5, 4, 3, 2 and 1 star ratings a product has **/

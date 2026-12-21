@@ -1,6 +1,7 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
 import { IsIn, IsInt, IsMongoId, IsNotEmpty, IsOptional, Length, Max, Min } from 'class-validator';
 import { ObjectId } from 'mongoose';
+import { ReviewStatus } from '../../enums/review.enum';
 import { Direction } from '../../enums/common.enum';
 import { availableReviewSorts } from '../../config';
 
@@ -89,4 +90,36 @@ export class SellerReviewsInquiry {
 	@IsOptional()
 	@Field(() => Boolean, { nullable: true })
 	notReplied?: boolean;
+}
+
+@InputType()
+class ARISearch {
+	@IsOptional()
+	@Field(() => ReviewStatus, { nullable: true })
+	reviewStatus?: ReviewStatus;
+
+	@IsOptional()
+	@IsInt()
+	@Min(1)
+	@Max(5)
+	@Field(() => Int, { nullable: true })
+	reviewRating?: number;
+}
+
+@InputType()
+export class AllReviewsInquiry {
+	@IsNotEmpty()
+	@Min(1)
+	@Field(() => Int)
+	page: number;
+
+	@IsNotEmpty()
+	@Min(1)
+	@Max(50)
+	@Field(() => Int)
+	limit: number;
+
+	@IsNotEmpty()
+	@Field(() => ARISearch)
+	search: ARISearch;
 }

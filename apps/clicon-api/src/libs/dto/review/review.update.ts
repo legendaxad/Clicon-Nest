@@ -1,4 +1,5 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
+import { ReviewStatus } from '../../enums/review.enum';
 import { IsInt, IsMongoId, IsNotEmpty, IsOptional, Length, Max, Min } from 'class-validator';
 
 @InputType()
@@ -32,4 +33,16 @@ export class ReviewReplyInput {
 	@Length(2, 1000)
 	@Field(() => String)
 	reviewReply: string;
+}
+
+@InputType()
+export class ReviewUpdateByAdmin {
+	@IsNotEmpty()
+	@IsMongoId()
+	@Field(() => String)
+	_id: string;
+
+	@IsNotEmpty()
+	@Field(() => ReviewStatus)
+	reviewStatus: ReviewStatus;
 }

@@ -3,8 +3,13 @@ import { UseGuards } from '@nestjs/common';
 import { ObjectId } from 'mongoose';
 import { ReviewService } from './review.service';
 import { Review, Reviews } from '../../libs/dto/review/review';
-import { ReviewInput, ReviewsInquiry, SellerReviewsInquiry } from '../../libs/dto/review/review.input';
-import { ReviewReplyInput, ReviewUpdate } from '../../libs/dto/review/review.update';
+import {
+	AllReviewsInquiry,
+	ReviewInput,
+	ReviewsInquiry,
+	SellerReviewsInquiry,
+} from '../../libs/dto/review/review.input';
+import { ReviewReplyInput, ReviewUpdate, ReviewUpdateByAdmin } from '../../libs/dto/review/review.update';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -73,5 +78,22 @@ export class ReviewResolver {
 	): Promise<Review> {
 		console.log('Mutation: replyReviewBySeller');
 		return await this.reviewService.replyReviewBySeller(shapeIntoMongoObjectId(memberId), input);
+	}
+
+	// ADMIN
+	@Roles(MemberType.ADMIN)
+	@UseGuards(RolesGuard)
+	@Query(() => Reviews)
+	public async getAllReviewsByAdmin(@Args('input') input: AllReviewsInquiry): Promise<Reviews> {
+		console.log('Query: getAllReviewsByAdmin');
+		return await this.reviewService.getAllReviewsByAdmin(input);
+	}
+
+	@Roles(MemberType.ADMIN)
+	@UseGuards(RolesGuard)
+	@Mutation(() => Review)
+	public async updateReviewByAdmin(@Args('input') input: ReviewUpdateByAdmin): Promise<Review> {
+		console.log('Mutation: updateReviewByAdmin');
+		return await this.reviewService.updateReviewByAdmin(input);
 	}
 }

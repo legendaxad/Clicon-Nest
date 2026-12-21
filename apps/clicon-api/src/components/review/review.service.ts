@@ -2,12 +2,17 @@ import { BadRequestException, Injectable, InternalServerErrorException } from '@
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, ObjectId } from 'mongoose';
 import { Review, Reviews } from '../../libs/dto/review/review';
-import { ReviewInput, ReviewsInquiry, SellerReviewsInquiry } from '../../libs/dto/review/review.input';
-import { ReviewReplyInput, ReviewUpdate } from '../../libs/dto/review/review.update';
+import {
+	AllReviewsInquiry,
+	ReviewInput,
+	ReviewsInquiry,
+	SellerReviewsInquiry,
+} from '../../libs/dto/review/review.input';
+import { ReviewReplyInput, ReviewUpdate, ReviewUpdateByAdmin } from '../../libs/dto/review/review.update';
 import { ReviewStatus } from '../../libs/enums/review.enum';
 import { OrderStatus } from '../../libs/enums/order.enum';
 import { Direction, Message } from '../../libs/enums/common.enum';
-import { lookupMember, lookupReviewProduct, shapeIntoMongoObjectId } from '../../libs/config';
+import { lookupMember, lookupReviewProduct, lookupSeller, shapeIntoMongoObjectId } from '../../libs/config';
 import { T } from '../../libs/types/common';
 import { MemberService } from '../member/member.service';
 
@@ -158,6 +163,50 @@ export class ReviewService {
 			.lean()
 			.exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
+		return result;
+	}
+
+	/** ADMIN **/
+
+	public async getAllReviewsByAdmin(input: AllReviewsInquiry): Promise<Reviews> {
+		const { reviewStatus, reviewRating } = input.search;
+		const match: T = {};
+		if (reviewStatus) match.reviewStatus = reviewStatus;
+		if (reviewRating) match.reviewRating = reviewRating;
+
+		const result = await this.reviewModel
+			.aggregate([
+				{ $match: match },
+				{ $sort: { createdAt: -1 } },
+				{
+					$facet: {
+						list: [
+							{ $skip: (input.page - 1) * input.limit },
+							{ $limit: input.limit },
+							lookupMember,
+							{ $unwind: '$memberData' },
+							lookupReviewProduct,
+							{ $unwind: '$productData' },
+							lookupSeller,
+							{ $unwind: '$sellerData' },
+						],
+						metaCounter: [{ $count: 'total' }],
+					},
+				},
+			])
+			.exec();
+		return result[0];
+	}
+
+	/** hides (DELETE) or brings back a review, the product rating follows **/
+	public async updateReviewByAdmin(input: ReviewUpdateByAdmin): Promise<Review> {
+		const result: Review = await this.reviewModel
+			.findOneAndUpdate({ _id: shapeIntoMongoObjectId(input._id) }, { reviewStatus: input.reviewStatus }, { new: true })
+			.lean()
+			.exec();
+		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
+
+		await this.updateProductRating(result.productId as any);
 		return result;
 	}
 
