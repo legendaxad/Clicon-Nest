@@ -27,6 +27,7 @@ import { MemberStatus, MemberType } from '../src/libs/enums/member.enum';
 import { CouponType } from '../src/libs/enums/coupon.enum';
 import { OrderStatus, PaymentMethod, PaymentStatus } from '../src/libs/enums/order.enum';
 import { CommentGroup } from '../src/libs/enums/comment.enum';
+import { RANK_WEIGHTS } from '../../clicon-batch/src/lib/config';
 import { InquiryStatus } from '../src/libs/enums/inquiry.enum';
 import { LikeGroup } from '../src/libs/enums/like.enum';
 import {
@@ -513,6 +514,27 @@ async function seed() {
 			inquiryEmail: 'lisa.park@example.com',
 			inquirySubject: 'Do you ship to Canada?',
 			inquiryMessage: 'I would like to buy a PS5 bundle. Do you ship to Toronto and how long does it take?',
+		},
+	]);
+
+	/** RANK: same formula as the nightly BATCH_PRODUCT_RANK job **/
+	await Product.updateMany({}, [
+		{
+			$set: {
+				productRank: {
+					$round: [
+						{
+							$add: [
+								{ $multiply: ['$productSold', RANK_WEIGHTS.sold] },
+								{ $multiply: ['$productLikes', RANK_WEIGHTS.likes] },
+								{ $multiply: ['$productViews', RANK_WEIGHTS.views] },
+								{ $multiply: ['$productRating', '$productReviews', RANK_WEIGHTS.ratingPerReview] },
+							],
+						},
+						0,
+					],
+				},
+			},
 		},
 	]);
 
