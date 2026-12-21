@@ -8,6 +8,7 @@ import { LikeModule } from './like/like.module';
 import { CouponModule } from './coupon/coupon.module';
 import { OrderModule } from './order/order.module';
 import { LiveModule } from './live/live.module';
+import { NewsletterModule } from './newsletter/newsletter.module';
 
 @Module({
 	imports: [
@@ -20,6 +21,7 @@ import { LiveModule } from './live/live.module';
 		CouponModule,
 		OrderModule,
 		LiveModule,
+		NewsletterModule,
 	],
 })
 export class ComponentsModule {}
