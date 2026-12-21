@@ -13,6 +13,7 @@ import { ReviewModule } from './review/review.module';
 import { BoardArticleModule } from './board-article/board-article.module';
 import { CommentModule } from './comment/comment.module';
 import { InquiryModule } from './inquiry/inquiry.module';
+import { StatisticModule } from './statistic/statistic.module';
 
 @Module({
 	imports: [
@@ -30,6 +31,7 @@ import { InquiryModule } from './inquiry/inquiry.module';
 		BoardArticleModule,
 		CommentModule,
 		InquiryModule,
+		StatisticModule,
 	],
 })
 export class ComponentsModule {}

@@ -212,3 +212,10 @@ export const lookupReviewProduct = {
 
 /** Blog **/
 export const availableBoardArticleSorts = ['createdAt', 'updatedAt', 'articleViews', 'articleLikes', 'articleComments'];
+
+/** STATISTIC **/
+export const LOW_STOCK_LIMIT = 5;
+export const percentChange = (current: number, previous: number): number | null => {
+	if (!previous) return null;
+	return Math.round(((current - previous) / previous) * 1000) / 10;
+};
