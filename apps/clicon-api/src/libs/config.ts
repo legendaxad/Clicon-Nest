@@ -53,6 +53,36 @@ export const makeSlug = (text: string): string => {
 		.slice(0, 80);
 };
 
+/** ORDER **/
+export const availableOrderSorts = ['createdAt', 'updatedAt', 'orderTotal'];
+export const SHIPPING_FREE_FROM = 100; // USD, the Figma cart shows "Free"
+export const SHIPPING_FEE = 10;
+export const DELIVERY_DAYS = 5;
+export const DECLINED_TEST_CARD = '4000000000000002';
+
+/** 8 digits like the Figma Track Order (#96459761) **/
+export const makeOrderCode = (): string => {
+	return String(Math.floor(10000000 + Math.random() * 90000000));
+};
+
+export const roundMoney = (value: number): number => Math.round(value * 100) / 100;
+
+/** Luhn check for the simulated card form **/
+export const isValidCardNumber = (value: string): boolean => {
+	const digits = value.replace(/\s/g, '');
+	if (!/^[0-9]{13,19}$/.test(digits)) return false;
+	let sum = 0;
+	for (let i = 0; i < digits.length; i++) {
+		let digit = Number(digits[digits.length - 1 - i]);
+		if (i % 2 === 1) {
+			digit *= 2;
+			if (digit > 9) digit -= 9;
+		}
+		sum += digit;
+	}
+	return sum % 10 === 0;
+};
+
 /** AGGREGATION **/
 export const lookupMember = {
 	$lookup: {
@@ -61,6 +91,16 @@ export const lookupMember = {
 		foreignField: '_id',
 		pipeline: [{ $project: { memberPassword: 0 } }],
 		as: 'memberData',
+	},
+};
+
+export const lookupSeller = {
+	$lookup: {
+		from: 'members',
+		localField: 'sellerId',
+		foreignField: '_id',
+		pipeline: [{ $project: { memberPassword: 0 } }],
+		as: 'sellerData',
 	},
 };
 

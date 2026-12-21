@@ -26,6 +26,19 @@ export enum Message {
 	USED_PRODUCT_SKU = 'You already have a product with this SKU.',
 	USED_CATEGORY_SLUG = 'A category with this name already exists.',
 	SALE_PRICE_TOO_HIGH = 'Sale price must be lower than the regular price.',
+	CART_PROBLEM = 'Some items in your cart changed. Please check your cart and try again.',
+	OUT_OF_STOCK = 'Sorry, one of the products just sold out. Please check your cart.',
+	NO_COUPON = 'This coupon code does not exist.',
+	COUPON_EXPIRED = 'This coupon has expired.',
+	COUPON_USED_UP = 'This coupon has been fully used.',
+	COUPON_MIN_AMOUNT = 'Your cart total is below the minimum for this coupon.',
+	USED_COUPON_CODE = 'A coupon with this code already exists.',
+	CARD_REQUIRED = 'Please enter your card details.',
+	CARD_INVALID = 'The card number is not valid.',
+	CARD_EXPIRED = 'This card has expired.',
+	PAYMENT_DECLINED = 'The payment was declined (test card). Please use another card.',
+	WRONG_ORDER_STATUS = 'The order can not move to this status.',
+	ORDER_NOT_FOUND = 'No order matches this order ID and email.',
 }
 
 export enum Direction {
