@@ -16,6 +16,8 @@ import ViewSchema from '../src/schemas/View.model';
 import LikeSchema from '../src/schemas/Like.model';
 import CouponSchema from '../src/schemas/Coupon.model';
 import OrderSchema from '../src/schemas/Order.model';
+import CodeSchema from '../src/schemas/Code.model';
+import NewsletterSchema from '../src/schemas/Newsletter.model';
 import { makeSlug } from '../src/libs/config';
 import { MemberStatus } from '../src/libs/enums/member.enum';
 import { CouponType } from '../src/libs/enums/coupon.enum';
@@ -48,8 +50,10 @@ async function seed() {
 	const Like = mongoose.model('Like', LikeSchema);
 	const Coupon = mongoose.model('Coupon', CouponSchema);
 	const Order = mongoose.model('Order', OrderSchema);
+	const Code = mongoose.model('Code', CodeSchema);
+	const Newsletter = mongoose.model('Newsletter', NewsletterSchema);
 
-	const models: mongoose.Model<any>[] = [Member, Category, Product, View, Like, Coupon, Order];
+	const models: mongoose.Model<any>[] = [Member, Category, Product, View, Like, Coupon, Order, Code, Newsletter];
 	for (const model of models) {
 		await model.deleteMany({});
 		await model.syncIndexes();
@@ -65,6 +69,8 @@ async function seed() {
 			memberPassword: await bcrypt.hash(password, 10),
 			memberStatus: rest.memberStatus ?? MemberStatus.ACTIVE,
 			approvedAt: rest.memberStoreName && !rest.memberStatus ? new Date() : undefined,
+			// sam and newshop stay unverified, so the verify email page can be tried
+			memberVerified: !['buyer3', 'newshop'].includes(key),
 		});
 		memberIds[key] = member._id;
 	}
