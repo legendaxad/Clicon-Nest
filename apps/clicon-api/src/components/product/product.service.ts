@@ -31,6 +31,7 @@ import { MemberService } from '../member/member.service';
 import { CategoryService } from '../category/category.service';
 import { ViewService } from '../view/view.service';
 import { LikeService } from '../like/like.service';
+import { LiveService } from '../live/live.service';
 import { LikeInput } from '../../libs/dto/like/like.input';
 
 @Injectable()
@@ -41,6 +42,7 @@ export class ProductService {
 		private categoryService: CategoryService,
 		private viewService: ViewService,
 		private likeService: LikeService,
+		private liveService: LiveService,
 	) {}
 
 	public async createProduct(input: ProductInput): Promise<Product> {
@@ -308,6 +310,16 @@ export class ProductService {
 				_id: input.productCategoryId,
 				targetKey: 'categoryProducts',
 				modifier: 1,
+			});
+		}
+
+		// shoppers looking at this product see the new stock right away
+		if (input.productStock !== undefined || input.productOptions) {
+			await this.liveService.publishStock({
+				_id: result._id,
+				productStock: result.productStock,
+				productSold: result.productSold,
+				productOptions: result.productOptions,
 			});
 		}
 

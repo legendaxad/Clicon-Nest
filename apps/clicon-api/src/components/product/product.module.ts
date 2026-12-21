@@ -6,6 +6,7 @@ import { MemberModule } from '../member/member.module';
 import { CategoryModule } from '../category/category.module';
 import { ViewModule } from '../view/view.module';
 import { LikeModule } from '../like/like.module';
+import { LiveModule } from '../live/live.module';
 import { ProductResolver } from './product.resolver';
 import { ProductService } from './product.service';
 
@@ -17,6 +18,7 @@ import { ProductService } from './product.service';
 		CategoryModule,
 		ViewModule,
 		LikeModule,
+		LiveModule,
 	],
 	providers: [ProductResolver, ProductService],
 	exports: [ProductService],
