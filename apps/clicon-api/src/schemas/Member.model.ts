@@ -1,5 +1,34 @@
 import { Schema } from 'mongoose';
-import { MemberAuthType, MemberStatus, MemberType } from '../libs/enums/member.enum';
+import { CardBrand, MemberAuthType, MemberStatus, MemberType } from '../libs/enums/member.enum';
+
+/** saved billing and shipping address (same fields as the checkout address) **/
+const MemberAddressSchema = new Schema(
+	{
+		firstName: { type: String, required: true },
+		lastName: { type: String, required: true },
+		companyName: { type: String },
+		address: { type: String, required: true },
+		country: { type: String, required: true },
+		region: { type: String },
+		city: { type: String, required: true },
+		zipCode: { type: String },
+		email: { type: String, required: true },
+		phone: { type: String, required: true },
+	},
+	{ _id: false },
+);
+
+/** saved card: never the full number or the CVC, only what the card picture shows **/
+const MemberCardSchema = new Schema(
+	{
+		cardBrand: { type: String, enum: CardBrand, required: true },
+		cardLast4: { type: String, required: true },
+		cardName: { type: String, required: true },
+		cardExpiry: { type: String, required: true },
+		createdAt: { type: Date, default: Date.now },
+	},
+	{ _id: true },
+);
 
 const MemberSchema = new Schema(
 	{
@@ -101,6 +130,19 @@ const MemberSchema = new Schema(
 		memberViews: {
 			type: Number,
 			default: 0,
+		},
+
+		memberBillingAddress: {
+			type: MemberAddressSchema,
+		},
+
+		memberShippingAddress: {
+			type: MemberAddressSchema,
+		},
+
+		memberCards: {
+			type: [MemberCardSchema],
+			default: [],
 		},
 
 		approvedAt: {

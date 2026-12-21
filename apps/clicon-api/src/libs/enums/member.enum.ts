@@ -30,3 +30,24 @@ export enum MemberAuthType {
 registerEnumType(MemberAuthType, {
 	name: 'MemberAuthType',
 });
+
+/** the two saved addresses of screens 31 and 34 **/
+export enum AddressType {
+	BILLING = 'BILLING',
+	SHIPPING = 'SHIPPING',
+}
+
+registerEnumType(AddressType, {
+	name: 'AddressType',
+});
+
+export enum CardBrand {
+	VISA = 'VISA',
+	MASTERCARD = 'MASTERCARD',
+	AMEX = 'AMEX',
+	OTHER = 'OTHER',
+}
+
+registerEnumType(CardBrand, {
+	name: 'CardBrand',
+});
