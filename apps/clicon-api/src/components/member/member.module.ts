@@ -5,9 +5,17 @@ import { MongooseModule } from '@nestjs/mongoose';
 import MemberSchema from '../../schemas/Member.model';
 import { AuthModule } from '../auth/auth.module';
 import { ViewModule } from '../view/view.module';
+import { CodeModule } from '../code/code.module';
+import { MailModule } from '../mail/mail.module';
 
 @Module({
-	imports: [MongooseModule.forFeature([{ name: 'Member', schema: MemberSchema }]), AuthModule, ViewModule],
+	imports: [
+		MongooseModule.forFeature([{ name: 'Member', schema: MemberSchema }]),
+		AuthModule,
+		ViewModule,
+		CodeModule,
+		MailModule,
+	],
 
 	providers: [MemberResolver, MemberService],
 	exports: [MemberService],

@@ -163,3 +163,9 @@ export const lookupVisit = {
 		as: 'visitedProduct.memberData',
 	},
 };
+
+/** Account codes (forgot password, verify email) **/
+export const CODE_MINUTES = 15;
+export const CODE_MAX_ATTEMPTS = 5;
+export const CODE_RESEND_SECONDS = 60;
+export const NEWSLETTER_COUPON = 'WELCOME5';

@@ -2,7 +2,15 @@ import { BadRequestException, Injectable, InternalServerErrorException } from '@
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, ObjectId } from 'mongoose';
 import { Member, Members } from '../../libs/dto/member/member';
-import { ChangePasswordInput, LoginInput, MemberInput, MembersInquiry } from '../../libs/dto/member/member.input';
+import {
+	ChangePasswordInput,
+	ForgotPasswordInput,
+	LoginInput,
+	MemberInput,
+	MembersInquiry,
+	ResetPasswordInput,
+	VerifyEmailInput,
+} from '../../libs/dto/member/member.input';
 import { MemberStatus, MemberType } from '../../libs/enums/member.enum';
 import { Direction, Message } from '../../libs/enums/common.enum';
 import { AuthService } from '../auth/auth.service';
@@ -12,6 +20,9 @@ import { escapeRegex } from '../../libs/config';
 import moment from 'moment';
 import { ViewService } from '../view/view.service';
 import { ViewGroup } from '../../libs/enums/view.enum';
+import { CodeService } from '../code/code.service';
+import { MailService } from '../mail/mail.service';
+import { CodeType } from '../../libs/enums/code.enum';
 
 @Injectable()
 export class MemberService {
@@ -19,6 +30,8 @@ export class MemberService {
 		@InjectModel('Member') private readonly memberModel: Model<Member>,
 		private authService: AuthService,
 		private viewService: ViewService,
+		private codeService: CodeService,
+		private mailService: MailService,
 	) {}
 
 	public async signup(input: MemberInput): Promise<Member> {
@@ -32,6 +45,7 @@ export class MemberService {
 		try {
 			const result = await this.memberModel.create(input);
 			result.accessToken = await this.authService.createToken(result);
+			await this.sendVerifyCode(result).catch(() => null);
 			return result;
 		} catch (err) {
 			console.log('Error, Service.model:', err instanceof Error ? err.message : err);
@@ -94,6 +108,87 @@ export class MemberService {
 
 		result.accessToken = await this.authService.createToken(result);
 		return result;
+	}
+
+	/** always answers the same way, so nobody can find out which emails have an account **/
+	public async forgotPassword(input: ForgotPasswordInput): Promise<string> {
+		const member: Member = await this.memberModel
+			.findOne({ memberEmail: input.memberEmail.toLowerCase(), memberStatus: { $ne: MemberStatus.DELETE } })
+			.lean()
+			.exec();
+		if (!member || member.memberStatus === MemberStatus.BLOCK) return Message.CODE_SENT;
+
+		// a "wait" error here would show that the email has an account, so it answers the same way
+		const code = await this.codeService.createCode(member._id, CodeType.RESET_PASSWORD).catch(() => null);
+		if (!code) return Message.CODE_SENT;
+		await this.mailService.sendCode(
+			member.memberEmail,
+			'Reset your Clicon password',
+			'Reset Password',
+			`Hi ${member.memberFullName}, use this code to choose a new password for your Clicon account.`,
+			code,
+		);
+		return Message.CODE_SENT;
+	}
+
+	public async resetPassword(input: ResetPasswordInput): Promise<Member> {
+		const { memberEmail, code, newPassword, confirmPassword } = input;
+		if (newPassword !== confirmPassword) throw new BadRequestException(Message.PASSWORDS_NOT_MATCH);
+
+		const member: Member = await this.memberModel
+			.findOne({ memberEmail: memberEmail.toLowerCase(), memberStatus: { $ne: MemberStatus.DELETE } })
+			.lean()
+			.exec();
+		if (!member) throw new BadRequestException(Message.WRONG_CODE);
+		if (member.memberStatus === MemberStatus.BLOCK) throw new BadRequestException(Message.BLOCKED_MEMBER);
+
+		await this.codeService.useCode(member._id, CodeType.RESET_PASSWORD, code);
+
+		// the code reached the inbox, so the email is verified too
+		const memberPassword = await this.authService.hashPassword(newPassword);
+		const result: Member = await this.memberModel
+			.findByIdAndUpdate(member._id, { memberPassword: memberPassword, memberVerified: true }, { new: true })
+			.exec();
+		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
+
+		result.accessToken = await this.authService.createToken(result);
+		return result;
+	}
+
+	public async sendVerifyEmail(memberId: ObjectId): Promise<string> {
+		const member: Member = await this.memberModel.findById(memberId).lean().exec();
+		if (!member) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+		if (member.memberVerified) throw new BadRequestException(Message.ALREADY_VERIFIED);
+
+		await this.sendVerifyCode(member);
+		return Message.VERIFY_CODE_SENT;
+	}
+
+	public async verifyEmail(memberId: ObjectId, input: VerifyEmailInput): Promise<Member> {
+		const member: Member = await this.memberModel.findById(memberId).lean().exec();
+		if (!member) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+		if (member.memberVerified) throw new BadRequestException(Message.ALREADY_VERIFIED);
+
+		await this.codeService.useCode(memberId, CodeType.VERIFY_EMAIL, input.code);
+
+		const result: Member = await this.memberModel
+			.findByIdAndUpdate(memberId, { memberVerified: true }, { new: true })
+			.exec();
+		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
+
+		result.accessToken = await this.authService.createToken(result);
+		return result;
+	}
+
+	private async sendVerifyCode(member: Member): Promise<void> {
+		const code = await this.codeService.createCode(member._id, CodeType.VERIFY_EMAIL);
+		await this.mailService.sendCode(
+			member.memberEmail,
+			'Verify your Clicon email',
+			'Verify Your Email Address',
+			`Hi ${member.memberFullName}, welcome to Clicon! Enter this code to verify your email address.`,
+			code,
+		);
 	}
 
 	public async getMyProfile(memberId: ObjectId): Promise<Member> {

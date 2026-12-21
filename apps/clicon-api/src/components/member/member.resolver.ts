@@ -1,6 +1,14 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { MemberService } from './member.service';
-import { ChangePasswordInput, LoginInput, MemberInput, MembersInquiry } from '../../libs/dto/member/member.input';
+import {
+	ChangePasswordInput,
+	ForgotPasswordInput,
+	LoginInput,
+	MemberInput,
+	MembersInquiry,
+	ResetPasswordInput,
+	VerifyEmailInput,
+} from '../../libs/dto/member/member.input';
 import { Member, Members } from '../../libs/dto/member/member';
 import { BadRequestException, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../auth/guards/auth.guard';
@@ -24,6 +32,18 @@ export class MemberResolver {
 	public async signup(@Args('input') input: MemberInput): Promise<Member> {
 		console.log('Mutation: signup');
 		return await this.memberService.signup(input);
+	}
+
+	@Mutation(() => String)
+	public async forgotPassword(@Args('input') input: ForgotPasswordInput): Promise<string> {
+		console.log('Mutation: forgotPassword');
+		return await this.memberService.forgotPassword(input);
+	}
+
+	@Mutation(() => Member)
+	public async resetPassword(@Args('input') input: ResetPasswordInput): Promise<Member> {
+		console.log('Mutation: resetPassword');
+		return await this.memberService.resetPassword(input);
 	}
 
 	@Mutation(() => Member)
@@ -51,6 +71,23 @@ export class MemberResolver {
 	): Promise<Member> {
 		console.log('Mutation: changePassword');
 		return await this.memberService.changePassword(memberId, input);
+	}
+
+	@UseGuards(AuthGuard)
+	@Mutation(() => String)
+	public async sendVerifyEmail(@AuthMember('_id') memberId: ObjectId): Promise<string> {
+		console.log('Mutation: sendVerifyEmail');
+		return await this.memberService.sendVerifyEmail(memberId);
+	}
+
+	@UseGuards(AuthGuard)
+	@Mutation(() => Member)
+	public async verifyEmail(
+		@Args('input') input: VerifyEmailInput,
+		@AuthMember('_id') memberId: ObjectId,
+	): Promise<Member> {
+		console.log('Mutation: verifyEmail');
+		return await this.memberService.verifyEmail(memberId, input);
 	}
 
 	@UseGuards(AuthGuard)

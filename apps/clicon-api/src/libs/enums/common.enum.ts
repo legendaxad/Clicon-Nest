@@ -39,6 +39,14 @@ export enum Message {
 	PAYMENT_DECLINED = 'The payment was declined (test card). Please use another card.',
 	WRONG_ORDER_STATUS = 'The order can not move to this status.',
 	ORDER_NOT_FOUND = 'No order matches this order ID and email.',
+	CODE_SENT = 'If an account uses this email, we sent a 6 digit code to it.',
+	VERIFY_CODE_SENT = 'We sent a 6 digit code to your email.',
+	WRONG_CODE = 'This code is not correct.',
+	CODE_EXPIRED = 'This code has expired. Please ask for a new one.',
+	TOO_MANY_ATTEMPTS = 'Too many wrong codes. Please ask for a new one.',
+	WAIT_BEFORE_RESEND = 'Please wait a minute before asking for another code.',
+	ALREADY_VERIFIED = 'Your email is already verified.',
+	ALREADY_SUBSCRIBED = 'This email is already subscribed.',
 }
 
 export enum Direction {

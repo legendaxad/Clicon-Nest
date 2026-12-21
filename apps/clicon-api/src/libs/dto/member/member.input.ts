@@ -1,5 +1,5 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
-import { IsEmail, IsIn, IsNotEmpty, IsOptional, Length, Max, Min } from 'class-validator';
+import { IsEmail, IsIn, IsNotEmpty, IsOptional, Length, Matches, Max, Min } from 'class-validator';
 import { MemberStatus, MemberType } from '../../enums/member.enum';
 import { Direction } from '../../enums/common.enum';
 import { availableMemberSorts } from '../../config';
@@ -64,6 +64,45 @@ export class ChangePasswordInput {
 	@Length(8, 30)
 	@Field(() => String)
 	confirmPassword: string;
+}
+
+@InputType()
+export class ForgotPasswordInput {
+	@IsNotEmpty()
+	@IsEmail()
+	@Field(() => String)
+	memberEmail: string;
+}
+
+@InputType()
+export class ResetPasswordInput {
+	@IsNotEmpty()
+	@IsEmail()
+	@Field(() => String)
+	memberEmail: string;
+
+	@IsNotEmpty()
+	@Matches(/^[0-9]{6}$/, { message: 'code must be 6 digits' })
+	@Field(() => String)
+	code: string;
+
+	@IsNotEmpty()
+	@Length(8, 30)
+	@Field(() => String)
+	newPassword: string;
+
+	@IsNotEmpty()
+	@Length(8, 30)
+	@Field(() => String)
+	confirmPassword: string;
+}
+
+@InputType()
+export class VerifyEmailInput {
+	@IsNotEmpty()
+	@Matches(/^[0-9]{6}$/, { message: 'code must be 6 digits' })
+	@Field(() => String)
+	code: string;
 }
 
 @InputType()
