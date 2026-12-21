@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, InternalServerErrorException } from '@
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, ObjectId, PipelineStage } from 'mongoose';
 import moment from 'moment';
-import { CartLine, CartSummary, Order, OrderGroup, OrderItem, Orders } from '../../libs/dto/order/order';
+import { CartLine, CartSummary, Order, OrderGroup, OrderStats, OrderItem, Orders } from '../../libs/dto/order/order';
 import {
 	CartInput,
 	OrderInput,
@@ -21,6 +21,7 @@ import {
 	DECLINED_TEST_CARD,
 	DELIVERY_DAYS,
 	escapeRegex,
+	isCardExpired,
 	isValidCardNumber,
 	lookupMember,
 	lookupSeller,
@@ -187,7 +188,7 @@ export class OrderService {
 		if (lines.some((ele) => !ele.available)) throw new BadRequestException(Message.CART_PROBLEM);
 		if (couponCheck?.problem) throw new BadRequestException(couponCheck.problem);
 
-		const paymentCard = this.checkPayment(input);
+		const paymentCard = await this.checkPayment(input);
 
 		// 1. take the stock, one product at a time, and give it back if any of them fails
 		const taken: PreparedLine[] = [];
@@ -291,8 +292,18 @@ export class OrderService {
 	}
 
 	/** simulated payment: card numbers are checked like a real form, 4000 0000 0000 0002 is always declined **/
-	private checkPayment(input: OrderInput): string | undefined {
+	private async checkPayment(input: OrderInput): Promise<string | undefined> {
 		if (input.paymentMethod !== PaymentMethod.CARD) return undefined;
+
+		// a saved card (screen 31) only keeps its last 4 digits, so the simulated payment trusts it
+		if (input.savedCardId) {
+			const member: Member = await this.memberModel.findById(input.memberId).select('memberCards').lean().exec();
+			const card = member?.memberCards?.find((ele) => String(ele._id) === String(input.savedCardId));
+			if (!card) throw new BadRequestException(Message.CARD_REQUIRED);
+			if (isCardExpired(card.cardExpiry)) throw new BadRequestException(Message.CARD_EXPIRED);
+			return `•••• ${card.cardLast4}`;
+		}
+
 		if (!input.card) throw new BadRequestException(Message.CARD_REQUIRED);
 
 		const number = input.card.cardNumber.replace(/\s/g, '');
@@ -402,6 +413,21 @@ export class OrderService {
 	public async getMyOrders(memberId: ObjectId, input: OrdersInquiry): Promise<Orders> {
 		const match: T = { memberId: memberId };
 		return await this.getOrderList(match, input);
+	}
+
+	public async getMyOrderStats(memberId: ObjectId): Promise<OrderStats> {
+		const result: T[] = await this.orderModel
+			.aggregate([{ $match: { memberId: memberId } }, { $group: { _id: '$orderStatus', count: { $sum: 1 } } }])
+			.exec();
+		const count = (statuses: OrderStatus[]) =>
+			result.filter((ele) => statuses.includes(ele._id)).reduce((sum, ele) => sum + ele.count, 0);
+
+		return {
+			totalOrders: count(Object.values(OrderStatus)),
+			pendingOrders: count([OrderStatus.PLACED, OrderStatus.PACKAGING, OrderStatus.ON_THE_ROAD]),
+			completedOrders: count([OrderStatus.DELIVERED]),
+			cancelledOrders: count([OrderStatus.CANCELLED]),
+		};
 	}
 
 	public async getOrder(member: T, orderId: ObjectId): Promise<Order> {

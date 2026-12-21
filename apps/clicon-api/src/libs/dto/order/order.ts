@@ -253,3 +253,19 @@ export class CartSummary {
 	@Field(() => String, { nullable: true })
 	couponProblem?: string;
 }
+
+/** the four counters on the buyer dashboard (screen 27) **/
+@ObjectType()
+export class OrderStats {
+	@Field(() => Int)
+	totalOrders: number;
+
+	@Field(() => Int)
+	pendingOrders: number;
+
+	@Field(() => Int)
+	completedOrders: number;
+
+	@Field(() => Int)
+	cancelledOrders: number;
+}

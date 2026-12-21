@@ -2,7 +2,7 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { UseGuards } from '@nestjs/common';
 import { ObjectId } from 'mongoose';
 import { OrderService } from './order.service';
-import { CartSummary, Order, OrderGroup, Orders } from '../../libs/dto/order/order';
+import { CartSummary, Order, OrderGroup, OrderStats, Orders } from '../../libs/dto/order/order';
 import { CartInput, OrderInput, OrdersInquiry, TrackOrderInput } from '../../libs/dto/order/order.input';
 import { OrderUpdate, OrderUpdateByAdmin } from '../../libs/dto/order/order.update';
 import { Member } from '../../libs/dto/member/member';
@@ -67,6 +67,13 @@ export class OrderResolver {
 	): Promise<Orders> {
 		console.log('Query: getMyOrders');
 		return await this.orderService.getMyOrders(shapeIntoMongoObjectId(memberId), input);
+	}
+
+	@UseGuards(AuthGuard)
+	@Query(() => OrderStats)
+	public async getMyOrderStats(@AuthMember('_id') memberId: ObjectId): Promise<OrderStats> {
+		console.log('Query: getMyOrderStats');
+		return await this.orderService.getMyOrderStats(shapeIntoMongoObjectId(memberId));
 	}
 
 	@UseGuards(AuthGuard)

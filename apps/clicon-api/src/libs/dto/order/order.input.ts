@@ -5,6 +5,7 @@ import {
 	IsEmail,
 	IsIn,
 	IsInt,
+	IsMongoId,
 	IsNotEmpty,
 	IsOptional,
 	Length,
@@ -170,6 +171,11 @@ export class OrderInput {
 	@Type(() => CardInput)
 	@Field(() => CardInput, { nullable: true })
 	card?: CardInput;
+
+	@IsOptional()
+	@IsMongoId()
+	@Field(() => String, { nullable: true })
+	savedCardId?: string;
 
 	@IsNotEmpty()
 	@ValidateNested()
