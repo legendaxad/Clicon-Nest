@@ -1,0 +1,2047 @@
+{
+	"info": {
+		"name": "Clicon GraphQL API",
+		"description": "All queries and mutations of clicon-api. Run \"login\" first (admin@clicon.com / admin1234, techstore@clicon.com / seller1234 or kevin@clicon.com / buyer1234 after npm run seed); its test script saves the token, and every request sends it as a Bearer token. Subscriptions (liveActivity, productStockChanged, orderStatusChanged, sellerOrderArrived) use graphql-ws on ws://localhost:3007/graphql and are not part of this collection.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{token}}",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:3007"
+		},
+		{
+			"key": "token",
+			"value": ""
+		}
+	],
+	"item": [
+		{
+			"name": "app",
+			"item": [
+				{
+					"name": "sayHello",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query SayHello {\n  sayHello\n}",
+								"variables": "{}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: public.",
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "board-article",
+			"item": [
+				{
+					"name": "createBoardArticle",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation CreateBoardArticle($input: BoardArticleInput!) {\n  createBoardArticle(input: $input) {\n    _id\n    articleCategory\n    articleStatus\n    articleTitle\n    articleSummary\n    articleContent\n    articleImage\n    articleTags\n    articleViews\n    articleLikes\n    articleComments\n    memberId\n    createdAt\n    updatedAt\n    meLiked {\n      memberId\n      likeRefId\n      myFavorite\n    }\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"articleCategory\": \"NEWS\",\n    \"articleTitle\": \"\",\n    \"articleSummary\": \"\",\n    \"articleContent\": \"\",\n    \"articleImage\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: ADMIN."
+					}
+				},
+				{
+					"name": "getAllBoardArticlesByAdmin",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetAllBoardArticlesByAdmin($input: AllBoardArticlesInquiry!) {\n  getAllBoardArticlesByAdmin(input: $input) {\n    list {\n      _id\n      articleCategory\n      articleStatus\n      articleTitle\n      articleSummary\n      articleContent\n      articleImage\n      articleTags\n      articleViews\n      articleLikes\n      articleComments\n      memberId\n      createdAt\n      updatedAt\n      meLiked {\n        memberId\n        likeRefId\n        myFavorite\n      }\n      memberData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n    }\n    metaCounter {\n      total\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"search\": {}\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: ADMIN."
+					}
+				},
+				{
+					"name": "getArticleCategoryCounts",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetArticleCategoryCounts {\n  getArticleCategoryCounts {\n    articleCategory\n    count\n  }\n}",
+								"variables": "{}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: public.",
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				},
+				{
+					"name": "getBoardArticle",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetBoardArticle($articleId: String!) {\n  getBoardArticle(articleId: $articleId) {\n    _id\n    articleCategory\n    articleStatus\n    articleTitle\n    articleSummary\n    articleContent\n    articleImage\n    articleTags\n    articleViews\n    articleLikes\n    articleComments\n    memberId\n    createdAt\n    updatedAt\n    meLiked {\n      memberId\n      likeRefId\n      myFavorite\n    }\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n  }\n}",
+								"variables": "{\n  \"articleId\": \"\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: optional login."
+					}
+				},
+				{
+					"name": "getBoardArticles",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetBoardArticles($input: BoardArticlesInquiry!) {\n  getBoardArticles(input: $input) {\n    list {\n      _id\n      articleCategory\n      articleStatus\n      articleTitle\n      articleSummary\n      articleContent\n      articleImage\n      articleTags\n      articleViews\n      articleLikes\n      articleComments\n      memberId\n      createdAt\n      updatedAt\n      meLiked {\n        memberId\n        likeRefId\n        myFavorite\n      }\n      memberData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n    }\n    metaCounter {\n      total\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"search\": {}\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: optional login."
+					}
+				},
+				{
+					"name": "likeTargetBoardArticle",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation LikeTargetBoardArticle($articleId: String!) {\n  likeTargetBoardArticle(articleId: $articleId) {\n    _id\n    articleCategory\n    articleStatus\n    articleTitle\n    articleSummary\n    articleContent\n    articleImage\n    articleTags\n    articleViews\n    articleLikes\n    articleComments\n    memberId\n    createdAt\n    updatedAt\n    meLiked {\n      memberId\n      likeRefId\n      myFavorite\n    }\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n  }\n}",
+								"variables": "{\n  \"articleId\": \"\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: login."
+					}
+				},
+				{
+					"name": "removeBoardArticleByAdmin",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation RemoveBoardArticleByAdmin($articleId: String!) {\n  removeBoardArticleByAdmin(articleId: $articleId) {\n    _id\n    articleCategory\n    articleStatus\n    articleTitle\n    articleSummary\n    articleContent\n    articleImage\n    articleTags\n    articleViews\n    articleLikes\n    articleComments\n    memberId\n    createdAt\n    updatedAt\n    meLiked {\n      memberId\n      likeRefId\n      myFavorite\n    }\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n  }\n}",
+								"variables": "{\n  \"articleId\": \"\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: ADMIN."
+					}
+				},
+				{
+					"name": "updateBoardArticleByAdmin",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation UpdateBoardArticleByAdmin($input: BoardArticleUpdate!) {\n  updateBoardArticleByAdmin(input: $input) {\n    _id\n    articleCategory\n    articleStatus\n    articleTitle\n    articleSummary\n    articleContent\n    articleImage\n    articleTags\n    articleViews\n    articleLikes\n    articleComments\n    memberId\n    createdAt\n    updatedAt\n    meLiked {\n      memberId\n      likeRefId\n      myFavorite\n    }\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"_id\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: ADMIN."
+					}
+				}
+			]
+		},
+		{
+			"name": "category",
+			"item": [
+				{
+					"name": "createCategoryByAdmin",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation CreateCategoryByAdmin($input: CategoryInput!) {\n  createCategoryByAdmin(input: $input) {\n    _id\n    categoryName\n    categorySlug\n    categoryStatus\n    categoryImage\n    categoryDesc\n    categoryParentId\n    categoryOrder\n    categoryProducts\n    createdAt\n    updatedAt\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"categoryName\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: ADMIN."
+					}
+				},
+				{
+					"name": "getAllCategoriesByAdmin",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetAllCategoriesByAdmin($input: CategoriesInquiry!) {\n  getAllCategoriesByAdmin(input: $input) {\n    _id\n    categoryName\n    categorySlug\n    categoryStatus\n    categoryImage\n    categoryDesc\n    categoryParentId\n    categoryOrder\n    categoryProducts\n    createdAt\n    updatedAt\n  }\n}",
+								"variables": "{\n  \"input\": {}\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: ADMIN."
+					}
+				},
+				{
+					"name": "getCategories",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetCategories {\n  getCategories {\n    _id\n    categoryName\n    categorySlug\n    categoryStatus\n    categoryImage\n    categoryDesc\n    categoryParentId\n    categoryOrder\n    categoryProducts\n    createdAt\n    updatedAt\n  }\n}",
+								"variables": "{}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: public.",
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				},
+				{
+					"name": "updateCategoryByAdmin",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation UpdateCategoryByAdmin($input: CategoryUpdate!) {\n  updateCategoryByAdmin(input: $input) {\n    _id\n    categoryName\n    categorySlug\n    categoryStatus\n    categoryImage\n    categoryDesc\n    categoryParentId\n    categoryOrder\n    categoryProducts\n    createdAt\n    updatedAt\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"_id\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: ADMIN."
+					}
+				}
+			]
+		},
+		{
+			"name": "comment",
+			"item": [
+				{
+					"name": "createComment",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation CreateComment($input: CommentInput!) {\n  createComment(input: $input) {\n    _id\n    commentStatus\n    commentGroup\n    commentContent\n    commentRefId\n    memberId\n    createdAt\n    updatedAt\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"commentGroup\": \"ARTICLE\",\n    \"commentContent\": \"\",\n    \"commentRefId\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: login."
+					}
+				},
+				{
+					"name": "getComments",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetComments($input: CommentsInquiry!) {\n  getComments(input: $input) {\n    list {\n      _id\n      commentStatus\n      commentGroup\n      commentContent\n      commentRefId\n      memberId\n      createdAt\n      updatedAt\n      memberData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n    }\n    metaCounter {\n      total\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"search\": {\n      \"commentRefId\": \"\"\n    }\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: public.",
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				},
+				{
+					"name": "removeCommentByAdmin",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation RemoveCommentByAdmin($commentId: String!) {\n  removeCommentByAdmin(commentId: $commentId) {\n    _id\n    commentStatus\n    commentGroup\n    commentContent\n    commentRefId\n    memberId\n    createdAt\n    updatedAt\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n  }\n}",
+								"variables": "{\n  \"commentId\": \"\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: ADMIN."
+					}
+				},
+				{
+					"name": "updateComment",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation UpdateComment($input: CommentUpdate!) {\n  updateComment(input: $input) {\n    _id\n    commentStatus\n    commentGroup\n    commentContent\n    commentRefId\n    memberId\n    createdAt\n    updatedAt\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"_id\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: login."
+					}
+				}
+			]
+		},
+		{
+			"name": "coupon",
+			"item": [
+				{
+					"name": "createCouponByAdmin",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation CreateCouponByAdmin($input: CouponInput!) {\n  createCouponByAdmin(input: $input) {\n    _id\n    couponCode\n    couponStatus\n    couponType\n    couponValue\n    couponMinAmount\n    couponMaxUses\n    couponUsed\n    couponDesc\n    couponExpiresAt\n    memberId\n    createdAt\n    updatedAt\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"couponCode\": \"\",\n    \"couponType\": \"PERCENT\",\n    \"couponValue\": 1\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: ADMIN."
+					}
+				},
+				{
+					"name": "getAllCouponsByAdmin",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetAllCouponsByAdmin($input: CouponsInquiry!) {\n  getAllCouponsByAdmin(input: $input) {\n    list {\n      _id\n      couponCode\n      couponStatus\n      couponType\n      couponValue\n      couponMinAmount\n      couponMaxUses\n      couponUsed\n      couponDesc\n      couponExpiresAt\n      memberId\n      createdAt\n      updatedAt\n    }\n    metaCounter {\n      total\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"search\": {}\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: ADMIN."
+					}
+				},
+				{
+					"name": "updateCouponByAdmin",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation UpdateCouponByAdmin($input: CouponUpdate!) {\n  updateCouponByAdmin(input: $input) {\n    _id\n    couponCode\n    couponStatus\n    couponType\n    couponValue\n    couponMinAmount\n    couponMaxUses\n    couponUsed\n    couponDesc\n    couponExpiresAt\n    memberId\n    createdAt\n    updatedAt\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"_id\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: ADMIN."
+					}
+				}
+			]
+		},
+		{
+			"name": "inquiry",
+			"item": [
+				{
+					"name": "createInquiry",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation CreateInquiry($input: InquiryInput!) {\n  createInquiry(input: $input) {\n    _id\n    inquiryStatus\n    inquiryName\n    inquiryEmail\n    inquirySubject\n    inquiryMessage\n    memberId\n    createdAt\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"inquiryName\": \"\",\n    \"inquiryEmail\": \"\",\n    \"inquirySubject\": \"\",\n    \"inquiryMessage\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: optional login."
+					}
+				},
+				{
+					"name": "getAllInquiriesByAdmin",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetAllInquiriesByAdmin($input: AllInquiriesInquiry!) {\n  getAllInquiriesByAdmin(input: $input) {\n    list {\n      _id\n      inquiryStatus\n      inquiryName\n      inquiryEmail\n      inquirySubject\n      inquiryMessage\n      memberId\n      createdAt\n    }\n    metaCounter {\n      total\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"search\": {}\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: ADMIN."
+					}
+				},
+				{
+					"name": "updateInquiryByAdmin",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation UpdateInquiryByAdmin($input: InquiryUpdateByAdmin!) {\n  updateInquiryByAdmin(input: $input) {\n    _id\n    inquiryStatus\n    inquiryName\n    inquiryEmail\n    inquirySubject\n    inquiryMessage\n    memberId\n    createdAt\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"_id\": \"\",\n    \"inquiryStatus\": \"NEW\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: ADMIN."
+					}
+				}
+			]
+		},
+		{
+			"name": "member",
+			"item": [
+				{
+					"name": "addMemberCard",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation AddMemberCard($input: MemberCardInput!) {\n  addMemberCard(input: $input) {\n    _id\n    memberType\n    memberStatus\n    memberAuthType\n    memberEmail\n    memberFullName\n    memberPhone\n    memberImage\n    memberDesc\n    memberVerified\n    memberStoreName\n    memberStoreLogo\n    memberStoreDesc\n    memberProducts\n    memberSales\n    memberOrders\n    memberReviews\n    memberLikes\n    memberViews\n    memberBillingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberShippingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberCards {\n      _id\n      cardBrand\n      cardLast4\n      cardName\n      cardExpiry\n      createdAt\n    }\n    approvedAt\n    deletedAt\n    createdAt\n    updatedAt\n    accessToken\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"cardName\": \"\",\n    \"cardNumber\": \"\",\n    \"cardExpiry\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: login."
+					}
+				},
+				{
+					"name": "changePassword",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation ChangePassword($input: ChangePasswordInput!) {\n  changePassword(input: $input) {\n    _id\n    memberType\n    memberStatus\n    memberAuthType\n    memberEmail\n    memberFullName\n    memberPhone\n    memberImage\n    memberDesc\n    memberVerified\n    memberStoreName\n    memberStoreLogo\n    memberStoreDesc\n    memberProducts\n    memberSales\n    memberOrders\n    memberReviews\n    memberLikes\n    memberViews\n    memberBillingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberShippingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberCards {\n      _id\n      cardBrand\n      cardLast4\n      cardName\n      cardExpiry\n      createdAt\n    }\n    approvedAt\n    deletedAt\n    createdAt\n    updatedAt\n    accessToken\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"currentPassword\": \"\",\n    \"newPassword\": \"\",\n    \"confirmPassword\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: login."
+					}
+				},
+				{
+					"name": "forgotPassword",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation ForgotPassword($input: ForgotPasswordInput!) {\n  forgotPassword(input: $input)\n}",
+								"variables": "{\n  \"input\": {\n    \"memberEmail\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: public.",
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				},
+				{
+					"name": "getAllMembersByAdmin",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetAllMembersByAdmin($input: MembersInquiry!) {\n  getAllMembersByAdmin(input: $input) {\n    list {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n    metaCounter {\n      total\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"search\": {}\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: ADMIN."
+					}
+				},
+				{
+					"name": "getMember",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) {\n    _id\n    memberType\n    memberStatus\n    memberAuthType\n    memberEmail\n    memberFullName\n    memberPhone\n    memberImage\n    memberDesc\n    memberVerified\n    memberStoreName\n    memberStoreLogo\n    memberStoreDesc\n    memberProducts\n    memberSales\n    memberOrders\n    memberReviews\n    memberLikes\n    memberViews\n    memberBillingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberShippingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberCards {\n      _id\n      cardBrand\n      cardLast4\n      cardName\n      cardExpiry\n      createdAt\n    }\n    approvedAt\n    deletedAt\n    createdAt\n    updatedAt\n    accessToken\n  }\n}",
+								"variables": "{\n  \"memberId\": \"\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: optional login."
+					}
+				},
+				{
+					"name": "getMyProfile",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetMyProfile {\n  getMyProfile {\n    _id\n    memberType\n    memberStatus\n    memberAuthType\n    memberEmail\n    memberFullName\n    memberPhone\n    memberImage\n    memberDesc\n    memberVerified\n    memberStoreName\n    memberStoreLogo\n    memberStoreDesc\n    memberProducts\n    memberSales\n    memberOrders\n    memberReviews\n    memberLikes\n    memberViews\n    memberBillingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberShippingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberCards {\n      _id\n      cardBrand\n      cardLast4\n      cardName\n      cardExpiry\n      createdAt\n    }\n    approvedAt\n    deletedAt\n    createdAt\n    updatedAt\n    accessToken\n  }\n}",
+								"variables": "{}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: login."
+					}
+				},
+				{
+					"name": "imageUploader",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation ImageUploader($file: Upload!, $target: String!) {\n  imageUploader(file: $file, target: $target)\n}",
+								"variables": "{\n  \"file\": \"\",\n  \"target\": \"\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: login."
+					}
+				},
+				{
+					"name": "imagesUploader",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation ImagesUploader($files: [Upload!]!, $target: String!) {\n  imagesUploader(files: $files, target: $target)\n}",
+								"variables": "{\n  \"files\": [\n    \"\"\n  ],\n  \"target\": \"\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: login."
+					}
+				},
+				{
+					"name": "login",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation Login($input: LoginInput!) {\n  login(input: $input) {\n    _id\n    memberType\n    memberStatus\n    memberAuthType\n    memberEmail\n    memberFullName\n    memberPhone\n    memberImage\n    memberDesc\n    memberVerified\n    memberStoreName\n    memberStoreLogo\n    memberStoreDesc\n    memberProducts\n    memberSales\n    memberOrders\n    memberReviews\n    memberLikes\n    memberViews\n    memberBillingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberShippingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberCards {\n      _id\n      cardBrand\n      cardLast4\n      cardName\n      cardExpiry\n      createdAt\n    }\n    approvedAt\n    deletedAt\n    createdAt\n    updatedAt\n    accessToken\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"memberEmail\": \"admin@clicon.com\",\n    \"memberPassword\": \"admin1234\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: public.",
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const res = pm.response.json();",
+									"const member = res.data && (res.data.login || res.data.signup);",
+									"if (member && member.accessToken) pm.collectionVariables.set('token', member.accessToken);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "removeMemberCard",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation RemoveMemberCard($cardId: String!) {\n  removeMemberCard(cardId: $cardId) {\n    _id\n    memberType\n    memberStatus\n    memberAuthType\n    memberEmail\n    memberFullName\n    memberPhone\n    memberImage\n    memberDesc\n    memberVerified\n    memberStoreName\n    memberStoreLogo\n    memberStoreDesc\n    memberProducts\n    memberSales\n    memberOrders\n    memberReviews\n    memberLikes\n    memberViews\n    memberBillingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberShippingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberCards {\n      _id\n      cardBrand\n      cardLast4\n      cardName\n      cardExpiry\n      createdAt\n    }\n    approvedAt\n    deletedAt\n    createdAt\n    updatedAt\n    accessToken\n  }\n}",
+								"variables": "{\n  \"cardId\": \"\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: login."
+					}
+				},
+				{
+					"name": "resetPassword",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation ResetPassword($input: ResetPasswordInput!) {\n  resetPassword(input: $input) {\n    _id\n    memberType\n    memberStatus\n    memberAuthType\n    memberEmail\n    memberFullName\n    memberPhone\n    memberImage\n    memberDesc\n    memberVerified\n    memberStoreName\n    memberStoreLogo\n    memberStoreDesc\n    memberProducts\n    memberSales\n    memberOrders\n    memberReviews\n    memberLikes\n    memberViews\n    memberBillingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberShippingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberCards {\n      _id\n      cardBrand\n      cardLast4\n      cardName\n      cardExpiry\n      createdAt\n    }\n    approvedAt\n    deletedAt\n    createdAt\n    updatedAt\n    accessToken\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"memberEmail\": \"\",\n    \"code\": \"\",\n    \"newPassword\": \"\",\n    \"confirmPassword\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: public.",
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				},
+				{
+					"name": "sendVerifyEmail",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation SendVerifyEmail {\n  sendVerifyEmail\n}",
+								"variables": "{}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: login."
+					}
+				},
+				{
+					"name": "signup",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) {\n    _id\n    memberType\n    memberStatus\n    memberAuthType\n    memberEmail\n    memberFullName\n    memberPhone\n    memberImage\n    memberDesc\n    memberVerified\n    memberStoreName\n    memberStoreLogo\n    memberStoreDesc\n    memberProducts\n    memberSales\n    memberOrders\n    memberReviews\n    memberLikes\n    memberViews\n    memberBillingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberShippingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberCards {\n      _id\n      cardBrand\n      cardLast4\n      cardName\n      cardExpiry\n      createdAt\n    }\n    approvedAt\n    deletedAt\n    createdAt\n    updatedAt\n    accessToken\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"memberFullName\": \"\",\n    \"memberEmail\": \"\",\n    \"memberPassword\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: public.",
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const res = pm.response.json();",
+									"const member = res.data && (res.data.login || res.data.signup);",
+									"if (member && member.accessToken) pm.collectionVariables.set('token', member.accessToken);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "updateMember",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation UpdateMember($input: MemberUpdate!) {\n  updateMember(input: $input) {\n    _id\n    memberType\n    memberStatus\n    memberAuthType\n    memberEmail\n    memberFullName\n    memberPhone\n    memberImage\n    memberDesc\n    memberVerified\n    memberStoreName\n    memberStoreLogo\n    memberStoreDesc\n    memberProducts\n    memberSales\n    memberOrders\n    memberReviews\n    memberLikes\n    memberViews\n    memberBillingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberShippingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberCards {\n      _id\n      cardBrand\n      cardLast4\n      cardName\n      cardExpiry\n      createdAt\n    }\n    approvedAt\n    deletedAt\n    createdAt\n    updatedAt\n    accessToken\n  }\n}",
+								"variables": "{\n  \"input\": {}\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: login."
+					}
+				},
+				{
+					"name": "updateMemberAddress",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation UpdateMemberAddress($input: MemberAddressInput!) {\n  updateMemberAddress(input: $input) {\n    _id\n    memberType\n    memberStatus\n    memberAuthType\n    memberEmail\n    memberFullName\n    memberPhone\n    memberImage\n    memberDesc\n    memberVerified\n    memberStoreName\n    memberStoreLogo\n    memberStoreDesc\n    memberProducts\n    memberSales\n    memberOrders\n    memberReviews\n    memberLikes\n    memberViews\n    memberBillingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberShippingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberCards {\n      _id\n      cardBrand\n      cardLast4\n      cardName\n      cardExpiry\n      createdAt\n    }\n    approvedAt\n    deletedAt\n    createdAt\n    updatedAt\n    accessToken\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"addressType\": \"BILLING\",\n    \"address\": {\n      \"firstName\": \"\",\n      \"lastName\": \"\",\n      \"address\": \"\",\n      \"country\": \"\",\n      \"city\": \"\",\n      \"email\": \"\",\n      \"phone\": \"\"\n    }\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: login."
+					}
+				},
+				{
+					"name": "updateMemberByAdmin",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation UpdateMemberByAdmin($input: MemberUpdateByAdmin!) {\n  updateMemberByAdmin(input: $input) {\n    _id\n    memberType\n    memberStatus\n    memberAuthType\n    memberEmail\n    memberFullName\n    memberPhone\n    memberImage\n    memberDesc\n    memberVerified\n    memberStoreName\n    memberStoreLogo\n    memberStoreDesc\n    memberProducts\n    memberSales\n    memberOrders\n    memberReviews\n    memberLikes\n    memberViews\n    memberBillingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberShippingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberCards {\n      _id\n      cardBrand\n      cardLast4\n      cardName\n      cardExpiry\n      createdAt\n    }\n    approvedAt\n    deletedAt\n    createdAt\n    updatedAt\n    accessToken\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"_id\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: ADMIN."
+					}
+				},
+				{
+					"name": "verifyEmail",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation VerifyEmail($input: VerifyEmailInput!) {\n  verifyEmail(input: $input) {\n    _id\n    memberType\n    memberStatus\n    memberAuthType\n    memberEmail\n    memberFullName\n    memberPhone\n    memberImage\n    memberDesc\n    memberVerified\n    memberStoreName\n    memberStoreLogo\n    memberStoreDesc\n    memberProducts\n    memberSales\n    memberOrders\n    memberReviews\n    memberLikes\n    memberViews\n    memberBillingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberShippingAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    memberCards {\n      _id\n      cardBrand\n      cardLast4\n      cardName\n      cardExpiry\n      createdAt\n    }\n    approvedAt\n    deletedAt\n    createdAt\n    updatedAt\n    accessToken\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"code\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: login."
+					}
+				}
+			]
+		},
+		{
+			"name": "newsletter",
+			"item": [
+				{
+					"name": "getAllNewslettersByAdmin",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetAllNewslettersByAdmin($input: OrdinaryInquiry!) {\n  getAllNewslettersByAdmin(input: $input) {\n    list {\n      _id\n      newsletterEmail\n      memberId\n      createdAt\n      couponCode\n    }\n    metaCounter {\n      total\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: ADMIN."
+					}
+				},
+				{
+					"name": "subscribeNewsletter",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation SubscribeNewsletter($input: NewsletterInput!) {\n  subscribeNewsletter(input: $input) {\n    _id\n    newsletterEmail\n    memberId\n    createdAt\n    couponCode\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"newsletterEmail\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: optional login."
+					}
+				}
+			]
+		},
+		{
+			"name": "order",
+			"item": [
+				{
+					"name": "cancelOrder",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation CancelOrder($orderId: String!) {\n  cancelOrder(orderId: $orderId) {\n    _id\n    orderCode\n    orderGroupCode\n    orderStatus\n    paymentMethod\n    paymentStatus\n    orderPaymentCard\n    orderItems {\n      productId\n      itemTitle\n      itemImage\n      itemSku\n      itemPrice\n      itemQuantity\n      itemOptions {\n        optionGroup\n        optionValue\n      }\n    }\n    orderSubtotal\n    orderDiscount\n    orderShipping\n    orderTotal\n    orderCoupon\n    orderAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    orderNote\n    orderActivities {\n      activityStatus\n      activityText\n      createdAt\n    }\n    expectedAt\n    deliveredAt\n    cancelledAt\n    memberId\n    sellerId\n    createdAt\n    updatedAt\n    sellerData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n  }\n}",
+								"variables": "{\n  \"orderId\": \"\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: login."
+					}
+				},
+				{
+					"name": "createOrder",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation CreateOrder($input: OrderInput!) {\n  createOrder(input: $input) {\n    orderGroupCode\n    groupTotal\n    orders {\n      _id\n      orderCode\n      orderGroupCode\n      orderStatus\n      paymentMethod\n      paymentStatus\n      orderPaymentCard\n      orderItems {\n        productId\n        itemTitle\n        itemImage\n        itemSku\n        itemPrice\n        itemQuantity\n      }\n      orderSubtotal\n      orderDiscount\n      orderShipping\n      orderTotal\n      orderCoupon\n      orderAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      orderNote\n      orderActivities {\n        activityStatus\n        activityText\n        createdAt\n      }\n      expectedAt\n      deliveredAt\n      cancelledAt\n      memberId\n      sellerId\n      createdAt\n      updatedAt\n      sellerData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n      memberData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n    }\n    createdAt\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"items\": [\n      {\n        \"productId\": \"\",\n        \"itemQuantity\": 1\n      }\n    ],\n    \"paymentMethod\": \"CASH\",\n    \"orderAddress\": {\n      \"firstName\": \"\",\n      \"lastName\": \"\",\n      \"address\": \"\",\n      \"country\": \"\",\n      \"city\": \"\",\n      \"email\": \"\",\n      \"phone\": \"\"\n    }\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: login."
+					}
+				},
+				{
+					"name": "getAllOrdersByAdmin",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetAllOrdersByAdmin($input: OrdersInquiry!) {\n  getAllOrdersByAdmin(input: $input) {\n    list {\n      _id\n      orderCode\n      orderGroupCode\n      orderStatus\n      paymentMethod\n      paymentStatus\n      orderPaymentCard\n      orderItems {\n        productId\n        itemTitle\n        itemImage\n        itemSku\n        itemPrice\n        itemQuantity\n      }\n      orderSubtotal\n      orderDiscount\n      orderShipping\n      orderTotal\n      orderCoupon\n      orderAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      orderNote\n      orderActivities {\n        activityStatus\n        activityText\n        createdAt\n      }\n      expectedAt\n      deliveredAt\n      cancelledAt\n      memberId\n      sellerId\n      createdAt\n      updatedAt\n      sellerData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n      memberData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n    }\n    metaCounter {\n      total\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"search\": {}\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: ADMIN."
+					}
+				},
+				{
+					"name": "getCartSummary",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetCartSummary($input: CartInput!) {\n  getCartSummary(input: $input) {\n    lines {\n      productId\n      itemTitle\n      itemImage\n      itemPrice\n      itemRegularPrice\n      itemQuantity\n      itemStock\n      itemOptions {\n        optionGroup\n        optionValue\n      }\n      sellerId\n      sellerName\n      available\n      problem\n    }\n    subtotal\n    discount\n    shipping\n    total\n    sellerCount\n    couponCode\n    couponProblem\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"items\": [\n      {\n        \"productId\": \"\",\n        \"itemQuantity\": 1\n      }\n    ]\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: optional login."
+					}
+				},
+				{
+					"name": "getMyOrderStats",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetMyOrderStats {\n  getMyOrderStats {\n    totalOrders\n    pendingOrders\n    completedOrders\n    cancelledOrders\n  }\n}",
+								"variables": "{}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: login."
+					}
+				},
+				{
+					"name": "getMyOrders",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetMyOrders($input: OrdersInquiry!) {\n  getMyOrders(input: $input) {\n    list {\n      _id\n      orderCode\n      orderGroupCode\n      orderStatus\n      paymentMethod\n      paymentStatus\n      orderPaymentCard\n      orderItems {\n        productId\n        itemTitle\n        itemImage\n        itemSku\n        itemPrice\n        itemQuantity\n      }\n      orderSubtotal\n      orderDiscount\n      orderShipping\n      orderTotal\n      orderCoupon\n      orderAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      orderNote\n      orderActivities {\n        activityStatus\n        activityText\n        createdAt\n      }\n      expectedAt\n      deliveredAt\n      cancelledAt\n      memberId\n      sellerId\n      createdAt\n      updatedAt\n      sellerData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n      memberData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n    }\n    metaCounter {\n      total\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"search\": {}\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: login."
+					}
+				},
+				{
+					"name": "getOrder",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetOrder($orderId: String!) {\n  getOrder(orderId: $orderId) {\n    _id\n    orderCode\n    orderGroupCode\n    orderStatus\n    paymentMethod\n    paymentStatus\n    orderPaymentCard\n    orderItems {\n      productId\n      itemTitle\n      itemImage\n      itemSku\n      itemPrice\n      itemQuantity\n      itemOptions {\n        optionGroup\n        optionValue\n      }\n    }\n    orderSubtotal\n    orderDiscount\n    orderShipping\n    orderTotal\n    orderCoupon\n    orderAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    orderNote\n    orderActivities {\n      activityStatus\n      activityText\n      createdAt\n    }\n    expectedAt\n    deliveredAt\n    cancelledAt\n    memberId\n    sellerId\n    createdAt\n    updatedAt\n    sellerData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n  }\n}",
+								"variables": "{\n  \"orderId\": \"\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: login."
+					}
+				},
+				{
+					"name": "getOrderGroup",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetOrderGroup($orderGroupCode: String!) {\n  getOrderGroup(orderGroupCode: $orderGroupCode) {\n    orderGroupCode\n    groupTotal\n    orders {\n      _id\n      orderCode\n      orderGroupCode\n      orderStatus\n      paymentMethod\n      paymentStatus\n      orderPaymentCard\n      orderItems {\n        productId\n        itemTitle\n        itemImage\n        itemSku\n        itemPrice\n        itemQuantity\n      }\n      orderSubtotal\n      orderDiscount\n      orderShipping\n      orderTotal\n      orderCoupon\n      orderAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      orderNote\n      orderActivities {\n        activityStatus\n        activityText\n        createdAt\n      }\n      expectedAt\n      deliveredAt\n      cancelledAt\n      memberId\n      sellerId\n      createdAt\n      updatedAt\n      sellerData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n      memberData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n    }\n    createdAt\n  }\n}",
+								"variables": "{\n  \"orderGroupCode\": \"\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: login."
+					}
+				},
+				{
+					"name": "getSellerOrders",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetSellerOrders($input: OrdersInquiry!) {\n  getSellerOrders(input: $input) {\n    list {\n      _id\n      orderCode\n      orderGroupCode\n      orderStatus\n      paymentMethod\n      paymentStatus\n      orderPaymentCard\n      orderItems {\n        productId\n        itemTitle\n        itemImage\n        itemSku\n        itemPrice\n        itemQuantity\n      }\n      orderSubtotal\n      orderDiscount\n      orderShipping\n      orderTotal\n      orderCoupon\n      orderAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      orderNote\n      orderActivities {\n        activityStatus\n        activityText\n        createdAt\n      }\n      expectedAt\n      deliveredAt\n      cancelledAt\n      memberId\n      sellerId\n      createdAt\n      updatedAt\n      sellerData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n      memberData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n    }\n    metaCounter {\n      total\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"search\": {}\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: SELLER."
+					}
+				},
+				{
+					"name": "trackOrder",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query TrackOrder($input: TrackOrderInput!) {\n  trackOrder(input: $input) {\n    orderGroupCode\n    groupTotal\n    orders {\n      _id\n      orderCode\n      orderGroupCode\n      orderStatus\n      paymentMethod\n      paymentStatus\n      orderPaymentCard\n      orderItems {\n        productId\n        itemTitle\n        itemImage\n        itemSku\n        itemPrice\n        itemQuantity\n      }\n      orderSubtotal\n      orderDiscount\n      orderShipping\n      orderTotal\n      orderCoupon\n      orderAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      orderNote\n      orderActivities {\n        activityStatus\n        activityText\n        createdAt\n      }\n      expectedAt\n      deliveredAt\n      cancelledAt\n      memberId\n      sellerId\n      createdAt\n      updatedAt\n      sellerData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n      memberData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n    }\n    createdAt\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"orderCode\": \"\",\n    \"email\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: public.",
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				},
+				{
+					"name": "updateOrderByAdmin",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation UpdateOrderByAdmin($input: OrderUpdateByAdmin!) {\n  updateOrderByAdmin(input: $input) {\n    _id\n    orderCode\n    orderGroupCode\n    orderStatus\n    paymentMethod\n    paymentStatus\n    orderPaymentCard\n    orderItems {\n      productId\n      itemTitle\n      itemImage\n      itemSku\n      itemPrice\n      itemQuantity\n      itemOptions {\n        optionGroup\n        optionValue\n      }\n    }\n    orderSubtotal\n    orderDiscount\n    orderShipping\n    orderTotal\n    orderCoupon\n    orderAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    orderNote\n    orderActivities {\n      activityStatus\n      activityText\n      createdAt\n    }\n    expectedAt\n    deliveredAt\n    cancelledAt\n    memberId\n    sellerId\n    createdAt\n    updatedAt\n    sellerData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"_id\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: ADMIN."
+					}
+				},
+				{
+					"name": "updateOrderBySeller",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation UpdateOrderBySeller($input: OrderUpdate!) {\n  updateOrderBySeller(input: $input) {\n    _id\n    orderCode\n    orderGroupCode\n    orderStatus\n    paymentMethod\n    paymentStatus\n    orderPaymentCard\n    orderItems {\n      productId\n      itemTitle\n      itemImage\n      itemSku\n      itemPrice\n      itemQuantity\n      itemOptions {\n        optionGroup\n        optionValue\n      }\n    }\n    orderSubtotal\n    orderDiscount\n    orderShipping\n    orderTotal\n    orderCoupon\n    orderAddress {\n      firstName\n      lastName\n      companyName\n      address\n      country\n      region\n      city\n      zipCode\n      email\n      phone\n    }\n    orderNote\n    orderActivities {\n      activityStatus\n      activityText\n      createdAt\n    }\n    expectedAt\n    deliveredAt\n    cancelledAt\n    memberId\n    sellerId\n    createdAt\n    updatedAt\n    sellerData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"_id\": \"\",\n    \"orderStatus\": \"PLACED\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: SELLER."
+					}
+				}
+			]
+		},
+		{
+			"name": "product",
+			"item": [
+				{
+					"name": "createProduct",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation CreateProduct($input: ProductInput!) {\n  createProduct(input: $input) {\n    _id\n    productStatus\n    productTitle\n    productSlug\n    productSku\n    productBrand\n    productCategoryId\n    productPrice\n    productSalePrice\n    productStock\n    productImages\n    productDesc\n    productSpecs {\n      specName\n      specValue\n    }\n    productOptions {\n      optionGroup\n      optionValue\n      optionHex\n      optionPriceDelta\n      optionStock\n    }\n    productTags\n    productLabel\n    productDealEndsAt\n    productViews\n    productLikes\n    productSold\n    productReviews\n    productRating\n    productRank\n    memberId\n    deletedAt\n    createdAt\n    updatedAt\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n    categoryData {\n      _id\n      categoryName\n      categorySlug\n      categoryStatus\n      categoryImage\n      categoryDesc\n      categoryParentId\n      categoryOrder\n      categoryProducts\n      createdAt\n      updatedAt\n    }\n    meLiked {\n      memberId\n      likeRefId\n      myFavorite\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"productTitle\": \"\",\n    \"productSku\": \"\",\n    \"productBrand\": \"\",\n    \"productCategoryId\": \"\",\n    \"productPrice\": 1,\n    \"productStock\": 1,\n    \"productImages\": [\n      \"\"\n    ]\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: SELLER."
+					}
+				},
+				{
+					"name": "getAllProductsByAdmin",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetAllProductsByAdmin($input: AllProductsInquiry!) {\n  getAllProductsByAdmin(input: $input) {\n    list {\n      _id\n      productStatus\n      productTitle\n      productSlug\n      productSku\n      productBrand\n      productCategoryId\n      productPrice\n      productSalePrice\n      productStock\n      productImages\n      productDesc\n      productSpecs {\n        specName\n        specValue\n      }\n      productOptions {\n        optionGroup\n        optionValue\n        optionHex\n        optionPriceDelta\n        optionStock\n      }\n      productTags\n      productLabel\n      productDealEndsAt\n      productViews\n      productLikes\n      productSold\n      productReviews\n      productRating\n      productRank\n      memberId\n      deletedAt\n      createdAt\n      updatedAt\n      memberData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n      categoryData {\n        _id\n        categoryName\n        categorySlug\n        categoryStatus\n        categoryImage\n        categoryDesc\n        categoryParentId\n        categoryOrder\n        categoryProducts\n        createdAt\n        updatedAt\n      }\n      meLiked {\n        memberId\n        likeRefId\n        myFavorite\n      }\n    }\n    metaCounter {\n      total\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"search\": {}\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: ADMIN."
+					}
+				},
+				{
+					"name": "getCurrencyRates",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetCurrencyRates {\n  getCurrencyRates {\n    currencyCode\n    currencySymbol\n    currencyRate\n  }\n}",
+								"variables": "{}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: public.",
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				},
+				{
+					"name": "getFavorites",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetFavorites($input: OrdinaryInquiry!) {\n  getFavorites(input: $input) {\n    list {\n      _id\n      productStatus\n      productTitle\n      productSlug\n      productSku\n      productBrand\n      productCategoryId\n      productPrice\n      productSalePrice\n      productStock\n      productImages\n      productDesc\n      productSpecs {\n        specName\n        specValue\n      }\n      productOptions {\n        optionGroup\n        optionValue\n        optionHex\n        optionPriceDelta\n        optionStock\n      }\n      productTags\n      productLabel\n      productDealEndsAt\n      productViews\n      productLikes\n      productSold\n      productReviews\n      productRating\n      productRank\n      memberId\n      deletedAt\n      createdAt\n      updatedAt\n      memberData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n      categoryData {\n        _id\n        categoryName\n        categorySlug\n        categoryStatus\n        categoryImage\n        categoryDesc\n        categoryParentId\n        categoryOrder\n        categoryProducts\n        createdAt\n        updatedAt\n      }\n      meLiked {\n        memberId\n        likeRefId\n        myFavorite\n      }\n    }\n    metaCounter {\n      total\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: login."
+					}
+				},
+				{
+					"name": "getProduct",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetProduct($productId: String!) {\n  getProduct(productId: $productId) {\n    _id\n    productStatus\n    productTitle\n    productSlug\n    productSku\n    productBrand\n    productCategoryId\n    productPrice\n    productSalePrice\n    productStock\n    productImages\n    productDesc\n    productSpecs {\n      specName\n      specValue\n    }\n    productOptions {\n      optionGroup\n      optionValue\n      optionHex\n      optionPriceDelta\n      optionStock\n    }\n    productTags\n    productLabel\n    productDealEndsAt\n    productViews\n    productLikes\n    productSold\n    productReviews\n    productRating\n    productRank\n    memberId\n    deletedAt\n    createdAt\n    updatedAt\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n    categoryData {\n      _id\n      categoryName\n      categorySlug\n      categoryStatus\n      categoryImage\n      categoryDesc\n      categoryParentId\n      categoryOrder\n      categoryProducts\n      createdAt\n      updatedAt\n    }\n    meLiked {\n      memberId\n      likeRefId\n      myFavorite\n    }\n  }\n}",
+								"variables": "{\n  \"productId\": \"\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: optional login."
+					}
+				},
+				{
+					"name": "getProducts",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetProducts($input: ProductsInquiry!) {\n  getProducts(input: $input) {\n    list {\n      _id\n      productStatus\n      productTitle\n      productSlug\n      productSku\n      productBrand\n      productCategoryId\n      productPrice\n      productSalePrice\n      productStock\n      productImages\n      productDesc\n      productSpecs {\n        specName\n        specValue\n      }\n      productOptions {\n        optionGroup\n        optionValue\n        optionHex\n        optionPriceDelta\n        optionStock\n      }\n      productTags\n      productLabel\n      productDealEndsAt\n      productViews\n      productLikes\n      productSold\n      productReviews\n      productRating\n      productRank\n      memberId\n      deletedAt\n      createdAt\n      updatedAt\n      memberData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n      categoryData {\n        _id\n        categoryName\n        categorySlug\n        categoryStatus\n        categoryImage\n        categoryDesc\n        categoryParentId\n        categoryOrder\n        categoryProducts\n        createdAt\n        updatedAt\n      }\n      meLiked {\n        memberId\n        likeRefId\n        myFavorite\n      }\n    }\n    metaCounter {\n      total\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"search\": {}\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: optional login."
+					}
+				},
+				{
+					"name": "getProductsByIds",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetProductsByIds($productIds: [String!]!) {\n  getProductsByIds(productIds: $productIds) {\n    _id\n    productStatus\n    productTitle\n    productSlug\n    productSku\n    productBrand\n    productCategoryId\n    productPrice\n    productSalePrice\n    productStock\n    productImages\n    productDesc\n    productSpecs {\n      specName\n      specValue\n    }\n    productOptions {\n      optionGroup\n      optionValue\n      optionHex\n      optionPriceDelta\n      optionStock\n    }\n    productTags\n    productLabel\n    productDealEndsAt\n    productViews\n    productLikes\n    productSold\n    productReviews\n    productRating\n    productRank\n    memberId\n    deletedAt\n    createdAt\n    updatedAt\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n    categoryData {\n      _id\n      categoryName\n      categorySlug\n      categoryStatus\n      categoryImage\n      categoryDesc\n      categoryParentId\n      categoryOrder\n      categoryProducts\n      createdAt\n      updatedAt\n    }\n    meLiked {\n      memberId\n      likeRefId\n      myFavorite\n    }\n  }\n}",
+								"variables": "{\n  \"productIds\": [\n    \"\"\n  ]\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: optional login."
+					}
+				},
+				{
+					"name": "getSearchSuggestions",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetSearchSuggestions($text: String!) {\n  getSearchSuggestions(text: $text) {\n    _id\n    productTitle\n    productBrand\n    productImage\n    productPrice\n    productSalePrice\n  }\n}",
+								"variables": "{\n  \"text\": \"\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: public.",
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				},
+				{
+					"name": "getSellerProduct",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetSellerProduct($productId: String!) {\n  getSellerProduct(productId: $productId) {\n    _id\n    productStatus\n    productTitle\n    productSlug\n    productSku\n    productBrand\n    productCategoryId\n    productPrice\n    productSalePrice\n    productStock\n    productImages\n    productDesc\n    productSpecs {\n      specName\n      specValue\n    }\n    productOptions {\n      optionGroup\n      optionValue\n      optionHex\n      optionPriceDelta\n      optionStock\n    }\n    productTags\n    productLabel\n    productDealEndsAt\n    productViews\n    productLikes\n    productSold\n    productReviews\n    productRating\n    productRank\n    memberId\n    deletedAt\n    createdAt\n    updatedAt\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n    categoryData {\n      _id\n      categoryName\n      categorySlug\n      categoryStatus\n      categoryImage\n      categoryDesc\n      categoryParentId\n      categoryOrder\n      categoryProducts\n      createdAt\n      updatedAt\n    }\n    meLiked {\n      memberId\n      likeRefId\n      myFavorite\n    }\n  }\n}",
+								"variables": "{\n  \"productId\": \"\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: SELLER."
+					}
+				},
+				{
+					"name": "getSellerProducts",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetSellerProducts($input: SellerProductsInquiry!) {\n  getSellerProducts(input: $input) {\n    list {\n      _id\n      productStatus\n      productTitle\n      productSlug\n      productSku\n      productBrand\n      productCategoryId\n      productPrice\n      productSalePrice\n      productStock\n      productImages\n      productDesc\n      productSpecs {\n        specName\n        specValue\n      }\n      productOptions {\n        optionGroup\n        optionValue\n        optionHex\n        optionPriceDelta\n        optionStock\n      }\n      productTags\n      productLabel\n      productDealEndsAt\n      productViews\n      productLikes\n      productSold\n      productReviews\n      productRating\n      productRank\n      memberId\n      deletedAt\n      createdAt\n      updatedAt\n      memberData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n      categoryData {\n        _id\n        categoryName\n        categorySlug\n        categoryStatus\n        categoryImage\n        categoryDesc\n        categoryParentId\n        categoryOrder\n        categoryProducts\n        createdAt\n        updatedAt\n      }\n      meLiked {\n        memberId\n        likeRefId\n        myFavorite\n      }\n    }\n    metaCounter {\n      total\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"search\": {}\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: SELLER."
+					}
+				},
+				{
+					"name": "getVisited",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetVisited($input: OrdinaryInquiry!) {\n  getVisited(input: $input) {\n    list {\n      _id\n      productStatus\n      productTitle\n      productSlug\n      productSku\n      productBrand\n      productCategoryId\n      productPrice\n      productSalePrice\n      productStock\n      productImages\n      productDesc\n      productSpecs {\n        specName\n        specValue\n      }\n      productOptions {\n        optionGroup\n        optionValue\n        optionHex\n        optionPriceDelta\n        optionStock\n      }\n      productTags\n      productLabel\n      productDealEndsAt\n      productViews\n      productLikes\n      productSold\n      productReviews\n      productRating\n      productRank\n      memberId\n      deletedAt\n      createdAt\n      updatedAt\n      memberData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n      categoryData {\n        _id\n        categoryName\n        categorySlug\n        categoryStatus\n        categoryImage\n        categoryDesc\n        categoryParentId\n        categoryOrder\n        categoryProducts\n        createdAt\n        updatedAt\n      }\n      meLiked {\n        memberId\n        likeRefId\n        myFavorite\n      }\n    }\n    metaCounter {\n      total\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: login."
+					}
+				},
+				{
+					"name": "likeTargetProduct",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation LikeTargetProduct($productId: String!) {\n  likeTargetProduct(productId: $productId) {\n    _id\n    productStatus\n    productTitle\n    productSlug\n    productSku\n    productBrand\n    productCategoryId\n    productPrice\n    productSalePrice\n    productStock\n    productImages\n    productDesc\n    productSpecs {\n      specName\n      specValue\n    }\n    productOptions {\n      optionGroup\n      optionValue\n      optionHex\n      optionPriceDelta\n      optionStock\n    }\n    productTags\n    productLabel\n    productDealEndsAt\n    productViews\n    productLikes\n    productSold\n    productReviews\n    productRating\n    productRank\n    memberId\n    deletedAt\n    createdAt\n    updatedAt\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n    categoryData {\n      _id\n      categoryName\n      categorySlug\n      categoryStatus\n      categoryImage\n      categoryDesc\n      categoryParentId\n      categoryOrder\n      categoryProducts\n      createdAt\n      updatedAt\n    }\n    meLiked {\n      memberId\n      likeRefId\n      myFavorite\n    }\n  }\n}",
+								"variables": "{\n  \"productId\": \"\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: login."
+					}
+				},
+				{
+					"name": "removeProductByAdmin",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation RemoveProductByAdmin($productId: String!) {\n  removeProductByAdmin(productId: $productId) {\n    _id\n    productStatus\n    productTitle\n    productSlug\n    productSku\n    productBrand\n    productCategoryId\n    productPrice\n    productSalePrice\n    productStock\n    productImages\n    productDesc\n    productSpecs {\n      specName\n      specValue\n    }\n    productOptions {\n      optionGroup\n      optionValue\n      optionHex\n      optionPriceDelta\n      optionStock\n    }\n    productTags\n    productLabel\n    productDealEndsAt\n    productViews\n    productLikes\n    productSold\n    productReviews\n    productRating\n    productRank\n    memberId\n    deletedAt\n    createdAt\n    updatedAt\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n    categoryData {\n      _id\n      categoryName\n      categorySlug\n      categoryStatus\n      categoryImage\n      categoryDesc\n      categoryParentId\n      categoryOrder\n      categoryProducts\n      createdAt\n      updatedAt\n    }\n    meLiked {\n      memberId\n      likeRefId\n      myFavorite\n    }\n  }\n}",
+								"variables": "{\n  \"productId\": \"\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: ADMIN."
+					}
+				},
+				{
+					"name": "updateProduct",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation UpdateProduct($input: ProductUpdate!) {\n  updateProduct(input: $input) {\n    _id\n    productStatus\n    productTitle\n    productSlug\n    productSku\n    productBrand\n    productCategoryId\n    productPrice\n    productSalePrice\n    productStock\n    productImages\n    productDesc\n    productSpecs {\n      specName\n      specValue\n    }\n    productOptions {\n      optionGroup\n      optionValue\n      optionHex\n      optionPriceDelta\n      optionStock\n    }\n    productTags\n    productLabel\n    productDealEndsAt\n    productViews\n    productLikes\n    productSold\n    productReviews\n    productRating\n    productRank\n    memberId\n    deletedAt\n    createdAt\n    updatedAt\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n    categoryData {\n      _id\n      categoryName\n      categorySlug\n      categoryStatus\n      categoryImage\n      categoryDesc\n      categoryParentId\n      categoryOrder\n      categoryProducts\n      createdAt\n      updatedAt\n    }\n    meLiked {\n      memberId\n      likeRefId\n      myFavorite\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"_id\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: SELLER."
+					}
+				},
+				{
+					"name": "updateProductByAdmin",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation UpdateProductByAdmin($input: ProductUpdateByAdmin!) {\n  updateProductByAdmin(input: $input) {\n    _id\n    productStatus\n    productTitle\n    productSlug\n    productSku\n    productBrand\n    productCategoryId\n    productPrice\n    productSalePrice\n    productStock\n    productImages\n    productDesc\n    productSpecs {\n      specName\n      specValue\n    }\n    productOptions {\n      optionGroup\n      optionValue\n      optionHex\n      optionPriceDelta\n      optionStock\n    }\n    productTags\n    productLabel\n    productDealEndsAt\n    productViews\n    productLikes\n    productSold\n    productReviews\n    productRating\n    productRank\n    memberId\n    deletedAt\n    createdAt\n    updatedAt\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n    categoryData {\n      _id\n      categoryName\n      categorySlug\n      categoryStatus\n      categoryImage\n      categoryDesc\n      categoryParentId\n      categoryOrder\n      categoryProducts\n      createdAt\n      updatedAt\n    }\n    meLiked {\n      memberId\n      likeRefId\n      myFavorite\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"_id\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: ADMIN."
+					}
+				}
+			]
+		},
+		{
+			"name": "review",
+			"item": [
+				{
+					"name": "createReview",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation CreateReview($input: ReviewInput!) {\n  createReview(input: $input) {\n    _id\n    reviewStatus\n    reviewRating\n    reviewContent\n    reviewReply\n    repliedAt\n    productId\n    orderId\n    memberId\n    sellerId\n    createdAt\n    updatedAt\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n    productData {\n      _id\n      productStatus\n      productTitle\n      productSlug\n      productSku\n      productBrand\n      productCategoryId\n      productPrice\n      productSalePrice\n      productStock\n      productImages\n      productDesc\n      productSpecs {\n        specName\n        specValue\n      }\n      productOptions {\n        optionGroup\n        optionValue\n        optionHex\n        optionPriceDelta\n        optionStock\n      }\n      productTags\n      productLabel\n      productDealEndsAt\n      productViews\n      productLikes\n      productSold\n      productReviews\n      productRating\n      productRank\n      memberId\n      deletedAt\n      createdAt\n      updatedAt\n      memberData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n      categoryData {\n        _id\n        categoryName\n        categorySlug\n        categoryStatus\n        categoryImage\n        categoryDesc\n        categoryParentId\n        categoryOrder\n        categoryProducts\n        createdAt\n        updatedAt\n      }\n      meLiked {\n        memberId\n        likeRefId\n        myFavorite\n      }\n    }\n    sellerData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"orderId\": \"\",\n    \"productId\": \"\",\n    \"reviewRating\": 1,\n    \"reviewContent\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: login."
+					}
+				},
+				{
+					"name": "getAllReviewsByAdmin",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetAllReviewsByAdmin($input: AllReviewsInquiry!) {\n  getAllReviewsByAdmin(input: $input) {\n    list {\n      _id\n      reviewStatus\n      reviewRating\n      reviewContent\n      reviewReply\n      repliedAt\n      productId\n      orderId\n      memberId\n      sellerId\n      createdAt\n      updatedAt\n      memberData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n      productData {\n        _id\n        productStatus\n        productTitle\n        productSlug\n        productSku\n        productBrand\n        productCategoryId\n        productPrice\n        productSalePrice\n        productStock\n        productImages\n        productDesc\n        productTags\n        productLabel\n        productDealEndsAt\n        productViews\n        productLikes\n        productSold\n        productReviews\n        productRating\n        productRank\n        memberId\n        deletedAt\n        createdAt\n        updatedAt\n      }\n      sellerData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n    }\n    metaCounter {\n      total\n    }\n    averageRating\n    ratingCounts {\n      rating\n      count\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"search\": {}\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: ADMIN."
+					}
+				},
+				{
+					"name": "getMyReviews",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetMyReviews($orderId: String) {\n  getMyReviews(orderId: $orderId) {\n    _id\n    reviewStatus\n    reviewRating\n    reviewContent\n    reviewReply\n    repliedAt\n    productId\n    orderId\n    memberId\n    sellerId\n    createdAt\n    updatedAt\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n    productData {\n      _id\n      productStatus\n      productTitle\n      productSlug\n      productSku\n      productBrand\n      productCategoryId\n      productPrice\n      productSalePrice\n      productStock\n      productImages\n      productDesc\n      productSpecs {\n        specName\n        specValue\n      }\n      productOptions {\n        optionGroup\n        optionValue\n        optionHex\n        optionPriceDelta\n        optionStock\n      }\n      productTags\n      productLabel\n      productDealEndsAt\n      productViews\n      productLikes\n      productSold\n      productReviews\n      productRating\n      productRank\n      memberId\n      deletedAt\n      createdAt\n      updatedAt\n      memberData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n      categoryData {\n        _id\n        categoryName\n        categorySlug\n        categoryStatus\n        categoryImage\n        categoryDesc\n        categoryParentId\n        categoryOrder\n        categoryProducts\n        createdAt\n        updatedAt\n      }\n      meLiked {\n        memberId\n        likeRefId\n        myFavorite\n      }\n    }\n    sellerData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n  }\n}",
+								"variables": "{\n  \"orderId\": \"\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: login."
+					}
+				},
+				{
+					"name": "getProductReviews",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetProductReviews($input: ReviewsInquiry!) {\n  getProductReviews(input: $input) {\n    list {\n      _id\n      reviewStatus\n      reviewRating\n      reviewContent\n      reviewReply\n      repliedAt\n      productId\n      orderId\n      memberId\n      sellerId\n      createdAt\n      updatedAt\n      memberData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n      productData {\n        _id\n        productStatus\n        productTitle\n        productSlug\n        productSku\n        productBrand\n        productCategoryId\n        productPrice\n        productSalePrice\n        productStock\n        productImages\n        productDesc\n        productTags\n        productLabel\n        productDealEndsAt\n        productViews\n        productLikes\n        productSold\n        productReviews\n        productRating\n        productRank\n        memberId\n        deletedAt\n        createdAt\n        updatedAt\n      }\n      sellerData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n    }\n    metaCounter {\n      total\n    }\n    averageRating\n    ratingCounts {\n      rating\n      count\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"search\": {\n      \"productId\": \"\"\n    }\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: public.",
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				},
+				{
+					"name": "getSellerReviews",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetSellerReviews($input: SellerReviewsInquiry!) {\n  getSellerReviews(input: $input) {\n    list {\n      _id\n      reviewStatus\n      reviewRating\n      reviewContent\n      reviewReply\n      repliedAt\n      productId\n      orderId\n      memberId\n      sellerId\n      createdAt\n      updatedAt\n      memberData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n      productData {\n        _id\n        productStatus\n        productTitle\n        productSlug\n        productSku\n        productBrand\n        productCategoryId\n        productPrice\n        productSalePrice\n        productStock\n        productImages\n        productDesc\n        productTags\n        productLabel\n        productDealEndsAt\n        productViews\n        productLikes\n        productSold\n        productReviews\n        productRating\n        productRank\n        memberId\n        deletedAt\n        createdAt\n        updatedAt\n      }\n      sellerData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n    }\n    metaCounter {\n      total\n    }\n    averageRating\n    ratingCounts {\n      rating\n      count\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: SELLER."
+					}
+				},
+				{
+					"name": "replyReviewBySeller",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation ReplyReviewBySeller($input: ReviewReplyInput!) {\n  replyReviewBySeller(input: $input) {\n    _id\n    reviewStatus\n    reviewRating\n    reviewContent\n    reviewReply\n    repliedAt\n    productId\n    orderId\n    memberId\n    sellerId\n    createdAt\n    updatedAt\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n    productData {\n      _id\n      productStatus\n      productTitle\n      productSlug\n      productSku\n      productBrand\n      productCategoryId\n      productPrice\n      productSalePrice\n      productStock\n      productImages\n      productDesc\n      productSpecs {\n        specName\n        specValue\n      }\n      productOptions {\n        optionGroup\n        optionValue\n        optionHex\n        optionPriceDelta\n        optionStock\n      }\n      productTags\n      productLabel\n      productDealEndsAt\n      productViews\n      productLikes\n      productSold\n      productReviews\n      productRating\n      productRank\n      memberId\n      deletedAt\n      createdAt\n      updatedAt\n      memberData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n      categoryData {\n        _id\n        categoryName\n        categorySlug\n        categoryStatus\n        categoryImage\n        categoryDesc\n        categoryParentId\n        categoryOrder\n        categoryProducts\n        createdAt\n        updatedAt\n      }\n      meLiked {\n        memberId\n        likeRefId\n        myFavorite\n      }\n    }\n    sellerData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"_id\": \"\",\n    \"reviewReply\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: SELLER."
+					}
+				},
+				{
+					"name": "updateReview",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation UpdateReview($input: ReviewUpdate!) {\n  updateReview(input: $input) {\n    _id\n    reviewStatus\n    reviewRating\n    reviewContent\n    reviewReply\n    repliedAt\n    productId\n    orderId\n    memberId\n    sellerId\n    createdAt\n    updatedAt\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n    productData {\n      _id\n      productStatus\n      productTitle\n      productSlug\n      productSku\n      productBrand\n      productCategoryId\n      productPrice\n      productSalePrice\n      productStock\n      productImages\n      productDesc\n      productSpecs {\n        specName\n        specValue\n      }\n      productOptions {\n        optionGroup\n        optionValue\n        optionHex\n        optionPriceDelta\n        optionStock\n      }\n      productTags\n      productLabel\n      productDealEndsAt\n      productViews\n      productLikes\n      productSold\n      productReviews\n      productRating\n      productRank\n      memberId\n      deletedAt\n      createdAt\n      updatedAt\n      memberData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n      categoryData {\n        _id\n        categoryName\n        categorySlug\n        categoryStatus\n        categoryImage\n        categoryDesc\n        categoryParentId\n        categoryOrder\n        categoryProducts\n        createdAt\n        updatedAt\n      }\n      meLiked {\n        memberId\n        likeRefId\n        myFavorite\n      }\n    }\n    sellerData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"_id\": \"\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: login."
+					}
+				},
+				{
+					"name": "updateReviewByAdmin",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation UpdateReviewByAdmin($input: ReviewUpdateByAdmin!) {\n  updateReviewByAdmin(input: $input) {\n    _id\n    reviewStatus\n    reviewRating\n    reviewContent\n    reviewReply\n    repliedAt\n    productId\n    orderId\n    memberId\n    sellerId\n    createdAt\n    updatedAt\n    memberData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n    productData {\n      _id\n      productStatus\n      productTitle\n      productSlug\n      productSku\n      productBrand\n      productCategoryId\n      productPrice\n      productSalePrice\n      productStock\n      productImages\n      productDesc\n      productSpecs {\n        specName\n        specValue\n      }\n      productOptions {\n        optionGroup\n        optionValue\n        optionHex\n        optionPriceDelta\n        optionStock\n      }\n      productTags\n      productLabel\n      productDealEndsAt\n      productViews\n      productLikes\n      productSold\n      productReviews\n      productRating\n      productRank\n      memberId\n      deletedAt\n      createdAt\n      updatedAt\n      memberData {\n        _id\n        memberType\n        memberStatus\n        memberAuthType\n        memberEmail\n        memberFullName\n        memberPhone\n        memberImage\n        memberDesc\n        memberVerified\n        memberStoreName\n        memberStoreLogo\n        memberStoreDesc\n        memberProducts\n        memberSales\n        memberOrders\n        memberReviews\n        memberLikes\n        memberViews\n        approvedAt\n        deletedAt\n        createdAt\n        updatedAt\n        accessToken\n      }\n      categoryData {\n        _id\n        categoryName\n        categorySlug\n        categoryStatus\n        categoryImage\n        categoryDesc\n        categoryParentId\n        categoryOrder\n        categoryProducts\n        createdAt\n        updatedAt\n      }\n      meLiked {\n        memberId\n        likeRefId\n        myFavorite\n      }\n    }\n    sellerData {\n      _id\n      memberType\n      memberStatus\n      memberAuthType\n      memberEmail\n      memberFullName\n      memberPhone\n      memberImage\n      memberDesc\n      memberVerified\n      memberStoreName\n      memberStoreLogo\n      memberStoreDesc\n      memberProducts\n      memberSales\n      memberOrders\n      memberReviews\n      memberLikes\n      memberViews\n      memberBillingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberShippingAddress {\n        firstName\n        lastName\n        companyName\n        address\n        country\n        region\n        city\n        zipCode\n        email\n        phone\n      }\n      memberCards {\n        _id\n        cardBrand\n        cardLast4\n        cardName\n        cardExpiry\n        createdAt\n      }\n      approvedAt\n      deletedAt\n      createdAt\n      updatedAt\n      accessToken\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"_id\": \"\",\n    \"reviewStatus\": \"ACTIVE\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation. Access: ADMIN."
+					}
+				}
+			]
+		},
+		{
+			"name": "statistic",
+			"item": [
+				{
+					"name": "getAdminDashboard",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetAdminDashboard($input: StatisticInput!) {\n  getAdminDashboard(input: $input) {\n    days\n    revenue\n    revenueChange\n    orders\n    ordersChange\n    averageOrder\n    products\n    lowStockProducts\n    reviews\n    averageRating\n    buyers\n    newBuyers\n    sellers\n    pendingSellers\n    newInquiries\n    notRepliedReviews\n    daily {\n      date\n      revenue\n      orders\n    }\n    statusCounts {\n      key\n      count\n      amount\n    }\n    paymentCounts {\n      key\n      count\n      amount\n    }\n    categoryShare {\n      key\n      count\n      amount\n    }\n    topProducts {\n      _id\n      productTitle\n      productImage\n      sold\n      revenue\n    }\n    topSellers {\n      _id\n      memberStoreName\n      memberImage\n      orders\n      revenue\n    }\n    lowStockList {\n      _id\n      productTitle\n      productImage\n      productStock\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"days\": 1\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: ADMIN."
+					}
+				},
+				{
+					"name": "getSellerDashboard",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetSellerDashboard($input: StatisticInput!) {\n  getSellerDashboard(input: $input) {\n    days\n    revenue\n    revenueChange\n    orders\n    ordersChange\n    averageOrder\n    products\n    lowStockProducts\n    reviews\n    averageRating\n    buyers\n    newBuyers\n    sellers\n    pendingSellers\n    newInquiries\n    notRepliedReviews\n    daily {\n      date\n      revenue\n      orders\n    }\n    statusCounts {\n      key\n      count\n      amount\n    }\n    paymentCounts {\n      key\n      count\n      amount\n    }\n    categoryShare {\n      key\n      count\n      amount\n    }\n    topProducts {\n      _id\n      productTitle\n      productImage\n      sold\n      revenue\n    }\n    topSellers {\n      _id\n      memberStoreName\n      memberImage\n      orders\n      revenue\n    }\n    lowStockList {\n      _id\n      productTitle\n      productImage\n      productStock\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"days\": 1\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Query. Access: SELLER."
+					}
+				}
+			]
+		}
+	]
+}
