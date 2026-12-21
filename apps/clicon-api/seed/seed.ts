@@ -14,8 +14,12 @@ import CategorySchema from '../src/schemas/Category.model';
 import ProductSchema from '../src/schemas/Product.model';
 import ViewSchema from '../src/schemas/View.model';
 import LikeSchema from '../src/schemas/Like.model';
+import CouponSchema from '../src/schemas/Coupon.model';
+import OrderSchema from '../src/schemas/Order.model';
 import { makeSlug } from '../src/libs/config';
 import { MemberStatus } from '../src/libs/enums/member.enum';
+import { CouponType } from '../src/libs/enums/coupon.enum';
+import { OrderStatus, PaymentMethod, PaymentStatus } from '../src/libs/enums/order.enum';
 import { seedCategories, seedMembers, seedProducts } from './seed.data';
 
 const ROOT = path.join(__dirname, '../../..');
@@ -42,8 +46,10 @@ async function seed() {
 	const Product = mongoose.model('Product', ProductSchema);
 	const View = mongoose.model('View', ViewSchema);
 	const Like = mongoose.model('Like', LikeSchema);
+	const Coupon = mongoose.model('Coupon', CouponSchema);
+	const Order = mongoose.model('Order', OrderSchema);
 
-	const models: mongoose.Model<any>[] = [Member, Category, Product, View, Like];
+	const models: mongoose.Model<any>[] = [Member, Category, Product, View, Like, Coupon, Order];
 	for (const model of models) {
 		await model.deleteMany({});
 		await model.syncIndexes();
@@ -77,8 +83,9 @@ async function seed() {
 
 	/** PRODUCTS **/
 	const dealEndsAt = moment().add(16, 'days').add(21, 'hours').toDate();
+	const products: any[] = [];
 	for (const [index, ele] of seedProducts.entries()) {
-		await Product.create({
+		const product = await Product.create({
 			productTitle: ele.title,
 			productSlug: `${makeSlug(ele.title)}-${String(index + 1).padStart(3, '0')}`,
 			productSku: ele.sku,
@@ -115,6 +122,160 @@ async function seed() {
 				.subtract(seedProducts.length - index, 'days')
 				.toDate(),
 		});
+		products.push(product);
+	}
+
+	/** COUPONS **/
+	const coupons = [
+		{
+			couponCode: 'CLICON10',
+			couponType: CouponType.PERCENT,
+			couponValue: 10,
+			couponMinAmount: 100,
+			couponDesc: '10% off orders over $100',
+		},
+		{
+			couponCode: 'SAVE50',
+			couponType: CouponType.FIXED,
+			couponValue: 50,
+			couponMinAmount: 500,
+			couponMaxUses: 100,
+			couponDesc: '$50 off orders over $500',
+		},
+		{ couponCode: 'WELCOME5', couponType: CouponType.PERCENT, couponValue: 5, couponDesc: '5% off your first order' },
+		{
+			couponCode: 'XMAS2025',
+			couponType: CouponType.PERCENT,
+			couponValue: 20,
+			couponExpiresAt: moment().subtract(1, 'day').toDate(),
+			couponDesc: 'Expired, for testing',
+		},
+	];
+	for (const ele of coupons) await Coupon.create({ ...ele, memberId: memberIds.admin });
+
+	/** ORDERS: a few past orders so Track Order, the buyer dashboard and the seller panel have data **/
+	const addressOf = async (key: string) => {
+		const member: any = await Member.findById(memberIds[key]).lean();
+		const [firstName, ...rest] = member.memberFullName.split(' ');
+		return {
+			firstName,
+			lastName: rest.join(' ') || firstName,
+			address: '4140 Parker Rd. Allentown',
+			country: 'United States',
+			region: 'New Mexico',
+			city: 'Allentown',
+			zipCode: '31134',
+			email: member.memberEmail,
+			phone: '+1-202-555-0118',
+		};
+	};
+	const flow = [OrderStatus.PLACED, OrderStatus.PACKAGING, OrderStatus.ON_THE_ROAD, OrderStatus.DELIVERED];
+	const texts = {
+		[OrderStatus.PLACED]: 'Your order has been confirmed.',
+		[OrderStatus.PACKAGING]: 'Your order is successfully verified and the seller is packing it.',
+		[OrderStatus.ON_THE_ROAD]: 'Your order is on the road. Our delivery man has picked it up.',
+		[OrderStatus.DELIVERED]: 'Your order has been delivered. Thank you for shopping at Clicon!',
+	};
+	const seedOrders = [
+		{
+			buyer: 'buyer1',
+			code: '96459761',
+			daysAgo: 20,
+			status: OrderStatus.DELIVERED,
+			method: PaymentMethod.CARD,
+			items: [[5, 1]],
+		},
+		{
+			buyer: 'buyer1',
+			code: '73519204',
+			daysAgo: 3,
+			status: OrderStatus.ON_THE_ROAD,
+			method: PaymentMethod.PAYPAL,
+			items: [
+				[0, 1],
+				[12, 2],
+				[21, 1],
+			],
+		},
+		{
+			buyer: 'buyer1',
+			code: '58210437',
+			daysAgo: 0,
+			status: OrderStatus.PLACED,
+			method: PaymentMethod.CASH,
+			items: [[30, 1]],
+		},
+		{
+			buyer: 'buyer2',
+			code: '41876520',
+			daysAgo: 1,
+			status: OrderStatus.PACKAGING,
+			method: PaymentMethod.CARD,
+			items: [
+				[8, 1],
+				[9, 1],
+			],
+		},
+	];
+	let orderCount = 0;
+	for (const ele of seedOrders) {
+		const placedAt = moment().subtract(ele.daysAgo, 'days').subtract(2, 'hours');
+		const lines = ele.items.map(([index, quantity]) => {
+			const product = products[index];
+			const options = [...new Set<string>(product.productOptions.map((o: any) => o.optionGroup))].map((group) =>
+				product.productOptions.find((o: any) => o.optionGroup === group),
+			);
+			const delta = options.reduce((sum: number, o: any) => sum + (o.optionPriceDelta ?? 0), 0);
+			return {
+				sellerId: String(product.memberId),
+				productId: product._id,
+				itemTitle: product.productTitle,
+				itemImage: product.productImages[0],
+				itemSku: product.productSku,
+				itemPrice: (product.productSalePrice ?? product.productPrice) + delta,
+				itemQuantity: quantity,
+				itemOptions: options.map((o: any) => ({ optionGroup: o.optionGroup, optionValue: o.optionValue })),
+			};
+		});
+		const sellers = [...new Set(lines.map((line) => line.sellerId))];
+		const steps = flow.slice(0, flow.indexOf(ele.status) + 1);
+		for (const [index, sellerId] of sellers.entries()) {
+			const items = lines.filter((line) => line.sellerId === sellerId).map(({ sellerId: _, ...item }) => item);
+			const subtotal = items.reduce((sum, item) => sum + item.itemPrice * item.itemQuantity, 0);
+			const shipping = index === 0 && subtotal < 100 ? 10 : 0;
+			await Order.create({
+				orderCode: sellers.length > 1 ? `${ele.code}-${index + 1}` : ele.code,
+				orderGroupCode: ele.code,
+				orderStatus: ele.status,
+				paymentMethod: ele.method,
+				paymentStatus:
+					ele.method === PaymentMethod.CASH && ele.status !== OrderStatus.DELIVERED
+						? PaymentStatus.UNPAID
+						: PaymentStatus.PAID,
+				orderPaymentCard: ele.method === PaymentMethod.CARD ? '•••• 4242' : undefined,
+				orderItems: items,
+				orderSubtotal: subtotal,
+				orderShipping: shipping,
+				orderTotal: subtotal + shipping,
+				orderAddress: await addressOf(ele.buyer),
+				orderActivities: steps.map((status, step) => ({
+					activityStatus: status,
+					activityText: texts[status],
+					createdAt: placedAt
+						.clone()
+						.add(step * 18, 'hours')
+						.toDate(),
+				})),
+				expectedAt: placedAt.clone().add(5, 'days').toDate(),
+				deliveredAt: ele.status === OrderStatus.DELIVERED ? placedAt.clone().add(54, 'hours').toDate() : undefined,
+				memberId: memberIds[ele.buyer],
+				sellerId: new mongoose.Types.ObjectId(sellerId),
+				createdAt: placedAt.toDate(),
+			});
+			await Member.updateOne({ _id: sellerId }, { $inc: { memberSales: 1 } });
+			orderCount++;
+		}
+		await Member.updateOne({ _id: memberIds[ele.buyer] }, { $inc: { memberOrders: 1 } });
 	}
 
 	/** COUNTERS **/
@@ -128,9 +289,10 @@ async function seed() {
 	}
 
 	console.log(
-		`Seed: ${seedMembers.length} members, ${seedCategories.length} categories, ${seedProducts.length} products`,
+		`Seed: ${seedMembers.length} members, ${seedCategories.length} categories, ${seedProducts.length} products, ${coupons.length} coupons, ${orderCount} orders`,
 	);
 	console.log('Seed: admin@clicon.com / admin1234, techstore@clicon.com / seller1234, kevin@clicon.com / buyer1234');
+	console.log('Seed: coupons CLICON10, SAVE50, WELCOME5. Track order #96459761 with kevin@clicon.com');
 	await mongoose.disconnect();
 }
 
