@@ -1,0 +1,109 @@
+import { Field, InputType, Int } from '@nestjs/graphql';
+import { IsEmail, IsIn, IsNotEmpty, IsOptional, Length, Max, Min } from 'class-validator';
+import { MemberStatus, MemberType } from '../../enums/member.enum';
+import { Direction } from '../../enums/common.enum';
+import { availableMemberSorts } from '../../config';
+
+@InputType()
+export class MemberInput {
+	@IsNotEmpty()
+	@Length(2, 50)
+	@Field(() => String)
+	memberFullName: string;
+
+	@IsNotEmpty()
+	@IsEmail()
+	@Field(() => String)
+	memberEmail: string;
+
+	@IsNotEmpty()
+	@Length(8, 30)
+	@Field(() => String)
+	memberPassword: string;
+
+	/** ADMIN is never allowed through signup **/
+	@IsOptional()
+	@IsIn([MemberType.USER, MemberType.SELLER])
+	@Field(() => MemberType, { nullable: true })
+	memberType?: MemberType;
+
+	@IsOptional()
+	@Length(2, 40)
+	@Field(() => String, { nullable: true })
+	memberStoreName?: string;
+
+	memberStatus?: MemberStatus;
+}
+
+@InputType()
+export class LoginInput {
+	@IsNotEmpty()
+	@IsEmail()
+	@Field(() => String)
+	memberEmail: string;
+
+	@IsNotEmpty()
+	@Length(8, 30)
+	@Field(() => String)
+	memberPassword: string;
+}
+
+@InputType()
+export class ChangePasswordInput {
+	@IsNotEmpty()
+	@Length(8, 30)
+	@Field(() => String)
+	currentPassword: string;
+
+	@IsNotEmpty()
+	@Length(8, 30)
+	@Field(() => String)
+	newPassword: string;
+
+	@IsNotEmpty()
+	@Length(8, 30)
+	@Field(() => String)
+	confirmPassword: string;
+}
+
+@InputType()
+class MISearch {
+	@IsOptional()
+	@Field(() => MemberStatus, { nullable: true })
+	memberStatus?: MemberStatus;
+
+	@IsOptional()
+	@Field(() => MemberType, { nullable: true })
+	memberType?: MemberType;
+
+	@IsOptional()
+	@Field(() => String, { nullable: true })
+	text?: string;
+}
+
+@InputType()
+export class MembersInquiry {
+	@IsNotEmpty()
+	@Min(1)
+	@Field(() => Int)
+	page!: number;
+
+	@IsNotEmpty()
+	@Min(1)
+	@Max(100)
+	@Field(() => Int)
+	limit!: number;
+
+	@IsOptional()
+	@IsIn(availableMemberSorts)
+	@Field(() => String, { nullable: true })
+	sort?: string;
+
+	@IsOptional()
+	@Field(() => Direction, { nullable: true })
+	direction?: Direction;
+
+	@IsNotEmpty()
+	@Field(() => MISearch)
+	search!: MISearch;
+}
