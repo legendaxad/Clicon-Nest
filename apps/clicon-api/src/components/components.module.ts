@@ -10,6 +10,9 @@ import { OrderModule } from './order/order.module';
 import { LiveModule } from './live/live.module';
 import { NewsletterModule } from './newsletter/newsletter.module';
 import { ReviewModule } from './review/review.module';
+import { BoardArticleModule } from './board-article/board-article.module';
+import { CommentModule } from './comment/comment.module';
+import { InquiryModule } from './inquiry/inquiry.module';
 
 @Module({
 	imports: [
@@ -24,6 +27,9 @@ import { ReviewModule } from './review/review.module';
 		LiveModule,
 		NewsletterModule,
 		ReviewModule,
+		BoardArticleModule,
+		CommentModule,
+		InquiryModule,
 	],
 })
 export class ComponentsModule {}
