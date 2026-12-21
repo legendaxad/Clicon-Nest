@@ -10,12 +10,15 @@ import { MemberUpdate, MemberUpdateByAdmin } from '../../libs/dto/member/member.
 import { StatisticModifier, T } from '../../libs/types/common';
 import { escapeRegex } from '../../libs/config';
 import moment from 'moment';
+import { ViewService } from '../view/view.service';
+import { ViewGroup } from '../../libs/enums/view.enum';
 
 @Injectable()
 export class MemberService {
 	constructor(
 		@InjectModel('Member') private readonly memberModel: Model<Member>,
 		private authService: AuthService,
+		private viewService: ViewService,
 	) {}
 
 	public async signup(input: MemberInput): Promise<Member> {
@@ -110,7 +113,15 @@ export class MemberService {
 		const targetMember: Member = await this.memberModel.findOne(search).lean().exec();
 		if (!targetMember) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 
-		// TODO record view with ViewModule (phase 2)
+		if (memberId && String(memberId) !== String(targetId)) {
+			const viewInput = { memberId: memberId, viewRefId: targetId, viewGroup: ViewGroup.MEMBER };
+			const newView = await this.viewService.recordView(viewInput);
+			if (newView) {
+				await this.memberModel.findOneAndUpdate(search, { $inc: { memberViews: 1 } }, { new: true }).exec();
+				targetMember.memberViews++;
+			}
+		}
+
 		return targetMember;
 	}
 
