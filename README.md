@@ -42,16 +42,17 @@ Test cards for the simulated payment: `4242 4242 4242 4242` is approved, `4000 0
 
 ## Modules (`apps/clicon-api/src/components`)
 
-| Module                   | Main operations                                                                       |
-| ------------------------ | ------------------------------------------------------------------------------------- |
-| member, auth, code, mail | signup, login, seller approval, profile, addresses, saved cards, email codes          |
-| category, product        | categories, products with variants and specs, search suggestions, currency rates      |
-| like, view               | likes and recently viewed products                                                    |
-| coupon, order            | coupons, checkout split into one order per seller (shared `orderGroupCode`), tracking |
-| review                   | reviews from delivered orders only, seller replies, admin moderation                  |
-| board-article, comment   | blog posts and comments                                                               |
-| inquiry, newsletter      | help center messages and newsletter sign ups                                          |
-| statistic, live          | admin and seller dashboards, live activity subscriptions                              |
+| Module                   | Main operations                                                                                     |
+| ------------------------ | --------------------------------------------------------------------------------------------------- |
+| member, auth, code, mail | signup, login, seller approval, profile, addresses, saved cards, email codes                        |
+| category, product        | categories, products with variants and specs, search suggestions, currency rates                    |
+| like, view               | likes and recently viewed products                                                                  |
+| coupon, order            | coupons, checkout split into one order per seller (shared `orderGroupCode`), tracking               |
+| review                   | reviews from delivered orders only, seller replies, admin moderation                                |
+| board-article, comment   | blog posts and comments                                                                             |
+| inquiry, newsletter      | help center messages and newsletter sign ups                                                        |
+| statistic, live          | admin and seller dashboards, live activity subscriptions                                            |
+| follow                   | buyers follow approved stores (subscribe, unsubscribe), following list, seller followers and growth |
 
 Errors use the `Message` enum in `apps/clicon-api/src/libs/enums/common.enum.ts`. Lists return `{ list, metaCounter }` and `limit` is capped (50 or 100).
 
@@ -63,4 +64,4 @@ Errors use the `Message` enum in `apps/clicon-api/src/libs/enums/common.enum.ts`
 
 ## Postman
 
-Import `docs/clicon.postman_collection.json`. Run **member / login** first: its test script saves the token for every other request. Change the email in its body to sign in as a seller or buyer. Subscriptions (`liveActivity`, `productStockChanged`, `orderStatusChanged`, `sellerOrderArrived`) use graphql-ws on `ws://localhost:3007/graphql`.
+Import `docs/clicon.postman_collection.json`. Run **member / login** first: its test script saves the token for every other request. Change the email in its body to sign in as a seller or buyer. Subscriptions (`liveActivity`, `productStockChanged`, `orderStatusChanged`, `sellerOrderArrived`, `storeFollowersChanged`) use graphql-ws on `ws://localhost:3007/graphql`.
