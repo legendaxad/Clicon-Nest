@@ -1,4 +1,4 @@
-import { Field, Int, ObjectType } from '@nestjs/graphql';
+import { Field, Float, Int, ObjectType } from '@nestjs/graphql';
 import { ObjectId } from 'mongoose';
 import { Member, TotalCounter } from '../member/member';
 import { Product } from '../product/product';
@@ -116,7 +116,7 @@ export class FollowerStats {
 	@Field(() => Int)
 	newFollowers: number;
 
-	@Field(() => Int, { nullable: true })
+	@Field(() => Float, { nullable: true })
 	followersChange?: number;
 
 	@Field(() => [FollowerDay])
