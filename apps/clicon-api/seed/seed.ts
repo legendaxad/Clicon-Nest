@@ -14,6 +14,7 @@ import CategorySchema from '../src/schemas/Category.model';
 import ProductSchema from '../src/schemas/Product.model';
 import ViewSchema from '../src/schemas/View.model';
 import LikeSchema from '../src/schemas/Like.model';
+import FollowSchema from '../src/schemas/Follow.model';
 import CouponSchema from '../src/schemas/Coupon.model';
 import OrderSchema from '../src/schemas/Order.model';
 import ReviewSchema from '../src/schemas/Review.model';
@@ -63,6 +64,7 @@ async function seed() {
 	const Product = mongoose.model('Product', ProductSchema);
 	const View = mongoose.model('View', ViewSchema);
 	const Like = mongoose.model('Like', LikeSchema);
+	const Follow = mongoose.model('Follow', FollowSchema);
 	const Coupon = mongoose.model('Coupon', CouponSchema);
 	const Order = mongoose.model('Order', OrderSchema);
 	const Code = mongoose.model('Code', CodeSchema);
@@ -78,6 +80,7 @@ async function seed() {
 		Product,
 		View,
 		Like,
+		Follow,
 		Coupon,
 		Order,
 		Code,
@@ -500,6 +503,37 @@ async function seed() {
 		}
 		await BoardArticle.updateOne({ _id: article._id }, { articleComments: howMany, articleLikes: likers.length });
 	}
+
+	/** FOLLOWS: buyers follow the stores they like, spread over 60 days for the seller growth chart **/
+	const stores = ['techstore', 'gadgethub', 'smarthome'];
+	const follows: { followerId: mongoose.Types.ObjectId; followingId: mongoose.Types.ObjectId; createdAt: Date }[] = [];
+	for (const buyer of shoppers) {
+		// kevin follows two stores so the "Following" page has data at once
+		const picked = buyer === 'buyer1' ? ['techstore', 'gadgethub'] : stores.filter(() => random() < 0.65);
+		for (const store of picked) {
+			const daysAgo = Math.floor(random() * 60);
+			follows.push({
+				followerId: memberIds[buyer],
+				followingId: memberIds[store],
+				createdAt: moment()
+					.subtract(daysAgo, 'days')
+					.subtract(Math.floor(random() * 20), 'hours')
+					.toDate(),
+			});
+		}
+	}
+	await Follow.insertMany(follows);
+	for (const key of [...stores, ...shoppers]) {
+		const id = String(memberIds[key]);
+		await Member.updateOne(
+			{ _id: memberIds[key] },
+			{
+				memberFollowers: follows.filter((ele) => String(ele.followingId) === id).length,
+				memberFollowings: follows.filter((ele) => String(ele.followerId) === id).length,
+			},
+		);
+	}
+	console.log(`Seed: ${follows.length} follows`);
 
 	/** SUPPORT: a few messages for the admin inbox **/
 	await Inquiry.create([
