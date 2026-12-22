@@ -126,6 +126,12 @@ export class DashboardStats {
 	@Field(() => Int, { nullable: true })
 	notRepliedReviews?: number;
 
+	@Field(() => Int, { nullable: true })
+	followers?: number;
+
+	@Field(() => Int, { nullable: true })
+	newFollowers?: number;
+
 	@Field(() => [StatPoint])
 	daily: StatPoint[];
 

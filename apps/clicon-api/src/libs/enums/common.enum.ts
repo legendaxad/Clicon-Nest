@@ -50,6 +50,10 @@ export enum Message {
 	CARD_LIMIT = 'This card is already saved, or you have saved the most cards (5).',
 	NOT_DELIVERED = 'You can rate a product after its order is delivered.',
 	USED_REVIEW = 'You already rated this product for this order.',
+	SELF_SUBSCRIPTION_DENIED = 'You can not follow your own store.',
+	ONLY_STORES_FOLLOWED = 'You can only follow approved stores.',
+	ALREADY_FOLLOWING = 'You already follow this store.',
+	NOT_FOLLOWING = 'You do not follow this store.',
 }
 
 export enum Direction {

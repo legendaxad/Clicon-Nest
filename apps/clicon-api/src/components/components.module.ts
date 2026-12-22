@@ -14,6 +14,7 @@ import { BoardArticleModule } from './board-article/board-article.module';
 import { CommentModule } from './comment/comment.module';
 import { InquiryModule } from './inquiry/inquiry.module';
 import { StatisticModule } from './statistic/statistic.module';
+import { FollowModule } from './follow/follow.module';
 
 @Module({
 	imports: [
@@ -32,6 +33,7 @@ import { StatisticModule } from './statistic/statistic.module';
 		CommentModule,
 		InquiryModule,
 		StatisticModule,
+		FollowModule,
 	],
 })
 export class ComponentsModule {}

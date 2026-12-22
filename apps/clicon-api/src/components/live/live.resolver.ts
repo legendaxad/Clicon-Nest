@@ -3,6 +3,7 @@ import { UseGuards } from '@nestjs/common';
 import { LiveEvent, LiveService } from './live.service';
 import { LiveActivity, ProductStock } from '../../libs/dto/live/live';
 import { Order } from '../../libs/dto/order/order';
+import { StoreFollowers } from '../../libs/dto/follow/follow';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -27,6 +28,16 @@ export class LiveResolver {
 	public productStockChanged(@Args('productId') productId: string) {
 		console.log('Subscription: productStockChanged', productId);
 		return this.liveService.asyncIterator<ProductStock>(LiveEvent.PRODUCT_STOCK);
+	}
+
+	/** follower count on the store page and next to "Sold by" **/
+	@Subscription(() => StoreFollowers, {
+		filter: (payload: T, variables: T) => String(payload[LiveEvent.STORE_FOLLOWERS]._id) === variables.storeId,
+		resolve: (payload: T) => ({ ...payload[LiveEvent.STORE_FOLLOWERS], meFollowed: null }),
+	})
+	public storeFollowersChanged(@Args('storeId') storeId: string) {
+		console.log('Subscription: storeFollowersChanged', storeId);
+		return this.liveService.asyncIterator<StoreFollowers>(LiveEvent.STORE_FOLLOWERS);
 	}
 
 	@UseGuards(AuthGuard)

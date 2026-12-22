@@ -2,6 +2,7 @@ import { Field, Int, ObjectType } from '@nestjs/graphql';
 import { ObjectId } from 'mongoose';
 import { CardBrand, MemberAuthType, MemberStatus, MemberType } from '../../enums/member.enum';
 import { OrderAddress } from '../order/order';
+import { MeFollowed } from '../follow/follow';
 
 @ObjectType()
 export class MemberCard {
@@ -38,7 +39,8 @@ export class Member {
 	@Field(() => MemberAuthType)
 	memberAuthType: MemberAuthType;
 
-	@Field(() => String)
+	/** null when the member is shown to others as a follower **/
+	@Field(() => String, { nullable: true })
 	memberEmail: string;
 
 	memberPassword?: string;
@@ -85,6 +87,12 @@ export class Member {
 	@Field(() => Int)
 	memberViews: number;
 
+	@Field(() => Int)
+	memberFollowers: number;
+
+	@Field(() => Int)
+	memberFollowings: number;
+
 	/** private: only returned to the member themself (getMyProfile, updates) **/
 	@Field(() => OrderAddress, { nullable: true })
 	memberBillingAddress?: OrderAddress;
@@ -109,6 +117,11 @@ export class Member {
 
 	@Field(() => String, { nullable: true })
 	accessToken?: string;
+
+	/** from aggregation **/
+
+	@Field(() => [MeFollowed], { nullable: true })
+	meFollowed?: MeFollowed[];
 }
 
 @ObjectType()

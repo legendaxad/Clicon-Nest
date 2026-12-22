@@ -22,6 +22,9 @@ export const getSerialForImage = (filename: string) => {
 	return uuidv4() + ext;
 };
 
+/** FOLLOW **/
+export const availableFollowSorts = ['createdAt', 'updatedAt'];
+
 /** PRODUCT **/
 export const availableProductSorts = [
 	'createdAt',
@@ -56,6 +59,7 @@ export const makeSlug = (text: string): string => {
 
 /** ORDER **/
 export const availableOrderSorts = ['createdAt', 'updatedAt', 'orderTotal'];
+
 export const SHIPPING_FREE_FROM = 100; // USD, the Figma cart shows "Free"
 export const SHIPPING_FEE = 10;
 export const DELIVERY_DAYS = 5;
@@ -91,6 +95,26 @@ export const memberPrivateFields = {
 	memberBillingAddress: 0,
 	memberShippingAddress: 0,
 	memberCards: 0,
+};
+
+/** what a seller sees about a buyer who follows the store: no email, phone or addresses **/
+export const followerPublicFields = {
+	memberFullName: 1,
+	memberImage: 1,
+	memberType: 1,
+	memberStatus: 1,
+	memberAuthType: 1,
+	memberVerified: 1,
+	memberProducts: 1,
+	memberSales: 1,
+	memberOrders: 1,
+	memberReviews: 1,
+	memberLikes: 1,
+	memberViews: 1,
+	memberFollowers: 1,
+	memberFollowings: 1,
+	createdAt: 1,
+	updatedAt: 1,
 };
 
 export const lookupMember = {

@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, InternalServerErrorException } from '@
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, ObjectId } from 'mongoose';
 import { Member, Members } from '../../libs/dto/member/member';
+import { MeFollowed } from '../../libs/dto/follow/follow';
 import {
 	ChangePasswordInput,
 	ForgotPasswordInput,
@@ -37,6 +38,7 @@ import { CodeType } from '../../libs/enums/code.enum';
 export class MemberService {
 	constructor(
 		@InjectModel('Member') private readonly memberModel: Model<Member>,
+		@InjectModel('Follow') private readonly followModel: Model<T>,
 		private authService: AuthService,
 		private viewService: ViewService,
 		private codeService: CodeService,
@@ -290,8 +292,15 @@ export class MemberService {
 				targetMember.memberViews++;
 			}
 		}
+		targetMember.meFollowed = await this.checkFollowExistence(memberId, targetId);
 
 		return targetMember;
+	}
+
+	public async checkFollowExistence(followerId: ObjectId, followingId: ObjectId): Promise<MeFollowed[]> {
+		if (!followerId) return [];
+		const result = await this.followModel.exists({ followerId: followerId, followingId: followingId }).exec();
+		return result ? [{ followerId: followerId, followingId: followingId, myFollowing: true }] : [];
 	}
 
 	public async getAllMembersByAdmin(input: MembersInquiry): Promise<Members> {

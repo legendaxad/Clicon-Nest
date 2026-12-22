@@ -20,6 +20,7 @@ export class StatisticService {
 		@InjectModel('Product') private readonly productModel: Model<T>,
 		@InjectModel('Review') private readonly reviewModel: Model<T>,
 		@InjectModel('Inquiry') private readonly inquiryModel: Model<T>,
+		@InjectModel('Follow') private readonly followModel: Model<T>,
 	) {}
 
 	public async getAdminDashboard(input: StatisticInput): Promise<DashboardStats> {
@@ -41,11 +42,17 @@ export class StatisticService {
 	public async getSellerDashboard(sellerId: ObjectId, input: StatisticInput): Promise<DashboardStats> {
 		const memberId = shapeIntoMongoObjectId(sellerId);
 		const stats = await this.buildDashboard({ sellerId: memberId }, { memberId: memberId }, input.days);
-		const notRepliedReviews = await this.reviewModel
-			.countDocuments({ sellerId: memberId, reviewStatus: ReviewStatus.ACTIVE, reviewReply: { $in: [null, ''] } })
-			.exec();
+		const [notRepliedReviews, followers, newFollowers] = await Promise.all([
+			this.reviewModel
+				.countDocuments({ sellerId: memberId, reviewStatus: ReviewStatus.ACTIVE, reviewReply: { $in: [null, ''] } })
+				.exec(),
+			this.followModel.countDocuments({ followingId: memberId }).exec(),
+			this.followModel
+				.countDocuments({ followingId: memberId, createdAt: { $gte: this.periodStart(input.days) } })
+				.exec(),
+		]);
 
-		return { ...stats, notRepliedReviews };
+		return { ...stats, notRepliedReviews, followers, newFollowers };
 	}
 
 	/** shared by both dashboards: orderMatch limits orders, productMatch limits products **/
