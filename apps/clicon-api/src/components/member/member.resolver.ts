@@ -22,7 +22,8 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { MemberUpdate, MemberUpdateByAdmin } from '../../libs/dto/member/member.update';
 import { availableUploadTargets, getSerialForImage, shapeIntoMongoObjectId, validMimeTypes } from '../../libs/config';
 import { WithoutGuard } from '../auth/guards/without.guard';
-import { GraphQLUpload, FileUpload } from 'graphql-upload';
+import GraphQLUpload from 'graphql-upload/GraphQLUpload.js';
+import { FileUpload } from 'graphql-upload/Upload.js';
 import { createWriteStream } from 'fs';
 import { Message } from '../../libs/enums/common.enum';
 

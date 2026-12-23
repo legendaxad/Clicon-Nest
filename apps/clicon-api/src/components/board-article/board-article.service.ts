@@ -155,7 +155,7 @@ export class BoardArticleService {
 	public async updateBoardArticleByAdmin(input: BoardArticleUpdate): Promise<BoardArticle> {
 		const { _id } = input;
 		const result: BoardArticle = await this.boardArticleModel
-			.findOneAndUpdate({ _id: _id }, input, { new: true })
+			.findOneAndUpdate({ _id: _id }, input, { returnDocument: 'after' })
 			.exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 
@@ -174,7 +174,7 @@ export class BoardArticleService {
 	public async boardArticleStatsEditor(input: StatisticModifier) {
 		const { _id, targetKey, modifier } = input;
 		return await this.boardArticleModel
-			.findByIdAndUpdate(_id, { $inc: { [targetKey]: modifier } }, { new: true })
+			.findByIdAndUpdate(_id, { $inc: { [targetKey]: modifier } }, { returnDocument: 'after' })
 			.exec();
 	}
 }

@@ -5,8 +5,8 @@ NestJS monorepo with a GraphQL API and a batch server. The frontend lives in the
 
 ## Stack
 
-- NestJS 10, Apollo GraphQL (code first), graphql-ws subscriptions
-- MongoDB with Mongoose, class-validator DTOs
+- NestJS 11, Apollo GraphQL (code first), graphql-ws subscriptions
+- MongoDB with Mongoose 9, class-validator DTOs
 - JWT auth with `AuthGuard`, `RolesGuard` and `WithoutGuard`
 - `@nestjs/schedule` jobs in `clicon-batch`, nodemailer for codes
 

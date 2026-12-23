@@ -38,7 +38,7 @@ export class InquiryService {
 
 	public async updateInquiryByAdmin(input: InquiryUpdateByAdmin): Promise<Inquiry> {
 		const result: Inquiry = await this.inquiryModel
-			.findByIdAndUpdate(input._id, { inquiryStatus: input.inquiryStatus }, { new: true })
+			.findByIdAndUpdate(input._id, { inquiryStatus: input.inquiryStatus }, { returnDocument: 'after' })
 			.exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 		return result;

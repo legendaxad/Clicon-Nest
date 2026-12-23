@@ -49,7 +49,7 @@ export class CommentService {
 		const search: T = { _id: input._id, memberId: memberId, commentStatus: CommentStatus.ACTIVE };
 		if (input.commentContent) input.commentContent = input.commentContent.trim();
 
-		const result: Comment = await this.commentModel.findOneAndUpdate(search, input, { new: true }).exec();
+		const result: Comment = await this.commentModel.findOneAndUpdate(search, input, { returnDocument: 'after' }).exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 
 		if (input.commentStatus === CommentStatus.DELETE && result.commentGroup === CommentGroup.ARTICLE) {

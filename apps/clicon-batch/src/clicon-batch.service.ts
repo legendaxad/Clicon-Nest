@@ -17,17 +17,21 @@ export class CliconBatchService {
 	/** deals whose countdown is over go back to the normal price **/
 	public async batchDeals(): Promise<number> {
 		const result = await this.productModel
-			.updateMany({ productDealEndsAt: { $ne: null, $lte: new Date() } }, [
-				{
-					$set: {
-						productSalePrice: null,
-						productDealEndsAt: null,
-						productLabel: {
-							$cond: [{ $in: ['$productLabel', [ProductLabel.BEST_DEAL, ProductLabel.SALE]] }, null, '$productLabel'],
+			.updateMany(
+				{ productDealEndsAt: { $ne: null, $lte: new Date() } },
+				[
+					{
+						$set: {
+							productSalePrice: null,
+							productDealEndsAt: null,
+							productLabel: {
+								$cond: [{ $in: ['$productLabel', [ProductLabel.BEST_DEAL, ProductLabel.SALE]] }, null, '$productLabel'],
+							},
 						},
 					},
-				},
-			])
+				],
+				{ updatePipeline: true },
+			)
 			.exec();
 		return result.modifiedCount;
 	}
@@ -35,25 +39,29 @@ export class CliconBatchService {
 	/** one score from sales, likes, views and ratings for every active product **/
 	public async batchProductRank(): Promise<number> {
 		const result = await this.productModel
-			.updateMany({ productStatus: ProductStatus.ACTIVE }, [
-				{
-					$set: {
-						productRank: {
-							$round: [
-								{
-									$add: [
-										{ $multiply: ['$productSold', RANK_WEIGHTS.sold] },
-										{ $multiply: ['$productLikes', RANK_WEIGHTS.likes] },
-										{ $multiply: ['$productViews', RANK_WEIGHTS.views] },
-										{ $multiply: ['$productRating', '$productReviews', RANK_WEIGHTS.ratingPerReview] },
-									],
-								},
-								0,
-							],
+			.updateMany(
+				{ productStatus: ProductStatus.ACTIVE },
+				[
+					{
+						$set: {
+							productRank: {
+								$round: [
+									{
+										$add: [
+											{ $multiply: ['$productSold', RANK_WEIGHTS.sold] },
+											{ $multiply: ['$productLikes', RANK_WEIGHTS.likes] },
+											{ $multiply: ['$productViews', RANK_WEIGHTS.views] },
+											{ $multiply: ['$productRating', '$productReviews', RANK_WEIGHTS.ratingPerReview] },
+										],
+									},
+									0,
+								],
+							},
 						},
 					},
-				},
-			])
+				],
+				{ updatePipeline: true },
+			)
 			.exec();
 		return result.modifiedCount;
 	}

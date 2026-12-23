@@ -63,7 +63,7 @@ export class ReviewService {
 			.findOneAndUpdate(
 				{ _id: shapeIntoMongoObjectId(_id), memberId: memberId, reviewStatus: ReviewStatus.ACTIVE },
 				rest,
-				{ new: true },
+				{ returnDocument: 'after' },
 			)
 			.lean()
 			.exec();
@@ -158,7 +158,7 @@ export class ReviewService {
 			.findOneAndUpdate(
 				{ _id: shapeIntoMongoObjectId(input._id), sellerId: sellerId, reviewStatus: ReviewStatus.ACTIVE },
 				{ reviewReply: input.reviewReply.trim(), repliedAt: new Date() },
-				{ new: true },
+				{ returnDocument: 'after' },
 			)
 			.lean()
 			.exec();
@@ -201,7 +201,11 @@ export class ReviewService {
 	/** hides (DELETE) or brings back a review, the product rating follows **/
 	public async updateReviewByAdmin(input: ReviewUpdateByAdmin): Promise<Review> {
 		const result: Review = await this.reviewModel
-			.findOneAndUpdate({ _id: shapeIntoMongoObjectId(input._id) }, { reviewStatus: input.reviewStatus }, { new: true })
+			.findOneAndUpdate(
+				{ _id: shapeIntoMongoObjectId(input._id) },
+				{ reviewStatus: input.reviewStatus },
+				{ returnDocument: 'after' },
+			)
 			.lean()
 			.exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
