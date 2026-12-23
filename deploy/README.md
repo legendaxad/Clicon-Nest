@@ -42,9 +42,39 @@ If `up` cannot download the images, open them on GitHub (profile → Packages) a
 
 ## Later
 
-- New version: push to `master`, wait for the workflow, then `git -C ~/clicon pull && ~/clicon/deploy/clicon.sh up`.
+- New version: merge a pull request into `master`, wait for the **Image** workflow, then `~/clicon/deploy/clicon.sh deploy`.
+  With [automatic deploy](#automatic-deploy) on, GitHub runs this last step itself.
+- Go back to an older version: `./clicon.sh use api 1a2b3c4` (or `web`), with the first 7 characters of a commit on
+  `master`. It stays on that version until `./clicon.sh use api latest`.
 - Clean demo data again: `./clicon.sh seed`. The home page deals end about 17 days after a seed.
 - Demo logins: `./clicon.sh logins`. The passwords in the main README are for local development only.
 - Emails are off, so codes for "verify email" and "forgot password" only appear in `docker compose logs clicon-api`.
   To send them, fill in the `MAIL_...` lines in `.env.prod` and run `./clicon.sh up`.
 - Take it off the server: `./clicon.sh remove`.
+
+## Automatic deploy
+
+Off until the variable `DEPLOY_ENABLED` is `true`. It uses its own SSH key that can only start `clicon.sh deploy`,
+so a leaked key gives nobody a shell on the server that also runs the live site.
+
+1. On your computer, make the key and read the server's host key:
+
+   ```bash
+   ssh-keygen -t ed25519 -f ~/.ssh/clicon_deploy -N "" -C "clicon deploy"
+   ssh-keyscan -t ed25519 52.141.2.114 > /tmp/clicon_known_hosts
+   ssh-keygen -lf /tmp/clicon_known_hosts   # must match the line in ~/.ssh/known_hosts: ssh-keygen -lF 52.141.2.114
+   ```
+
+2. On the server, as `deploy`, add one line to `~/.ssh/authorized_keys`: this text, a space, then the content of
+   `~/.ssh/clicon_deploy.pub`.
+
+   ```
+   restrict,command="/home/deploy/clicon/deploy/clicon.sh deploy"
+   ```
+
+3. On GitHub, in **both** repositories: Settings → Environments → `production`.
+   - Secrets: `DEPLOY_HOST` (`52.141.2.114`), `DEPLOY_USER` (`deploy`), `DEPLOY_SSH_KEY` (the whole file
+     `~/.ssh/clicon_deploy`) and `DEPLOY_KNOWN_HOSTS` (the whole file `/tmp/clicon_known_hosts`).
+   - Then Settings → Secrets and variables → Actions → Variables: `DEPLOY_ENABLED` = `true`.
+
+To turn it off, set `DEPLOY_ENABLED` to `false`.
