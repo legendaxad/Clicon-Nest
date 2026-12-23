@@ -29,7 +29,11 @@ npm run start:dev:batch     # batch server (optional)
 
 Leave `MAIL_HOST` empty in development. Verification and password reset codes are then printed in the API console as `[DEV MAIL]`.
 
-## Demo accounts (after `npm run seed`)
+## Deploy
+
+See [deploy/README.md](deploy/README.md).
+
+## Demo accounts (local, after `npm run seed`)
 
 | Role                        | Email                                                            | Password   |
 | --------------------------- | ---------------------------------------------------------------- | ---------- |

@@ -1,6 +1,5 @@
 import { ObjectId } from 'bson';
 import { v4 as uuidv4 } from 'uuid';
-import * as path from 'path';
 import { CardBrand } from './enums/member.enum';
 
 export const availableMemberSorts = ['createdAt', 'updatedAt', 'memberOrders', 'memberReviews', 'memberSales'];
@@ -17,8 +16,9 @@ export const escapeRegex = (text: string): string => {
 /** IMAGE UPLOADER **/
 export const availableUploadTargets = ['member', 'store', 'product', 'category', 'article'];
 export const validMimeTypes = ['image/png', 'image/jpg', 'image/jpeg', 'image/webp'];
-export const getSerialForImage = (filename: string) => {
-	const ext = path.parse(filename).ext;
+/** the extension comes from the checked mime type, so "page.html" sent as an image is never served as a page **/
+export const getSerialForImage = (mimetype: string) => {
+	const ext = mimetype === 'image/png' ? '.png' : mimetype === 'image/webp' ? '.webp' : '.jpg';
 	return uuidv4() + ext;
 };
 

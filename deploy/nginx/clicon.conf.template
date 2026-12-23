@@ -1,0 +1,75 @@
+# Clicon, served by the live site's Nginx. ./clicon.sh nginx copies this file to
+# /opt/gis/nginx/templates/ and reloads; the live site's own file is not changed.
+# "resolver" and variables in proxy_pass: if Clicon is stopped, only Clicon answers 502.
+
+map $http_upgrade $clicon_connection {
+    default upgrade;
+    ""      "";
+}
+
+# Its own limit: one store page loads 30+ pictures at once, more than the live site's limit allows.
+limit_req_zone $binary_remote_addr zone=clicon:1m rate=40r/s;
+
+# --- the store, the admin panel and the seller panel ---
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name clicon.legendaxad.org;
+
+    ssl_certificate     /etc/letsencrypt/live/clicon.legendaxad.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/clicon.legendaxad.org/privkey.pem;
+    include /etc/nginx/snippets/tls.conf;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options SAMEORIGIN always;
+
+    set $clicon_web http://clicon-web:3000;
+
+    location ^~ /_next/static/ {
+        include /etc/nginx/snippets/proxy.conf;
+        proxy_pass $clicon_web;
+    }
+
+    location / {
+        limit_req zone=clicon burst=200 nodelay;
+        include /etc/nginx/snippets/proxy.conf;
+        proxy_pass $clicon_web;
+    }
+}
+
+# --- the API: GraphQL over HTTP and WebSocket, and uploaded pictures ---
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name api-clicon.legendaxad.org;
+
+    ssl_certificate     /etc/letsencrypt/live/clicon.legendaxad.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/clicon.legendaxad.org/privkey.pem;
+    include /etc/nginx/snippets/tls.conf;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    set $clicon_api http://clicon-api:3007;
+
+    # Pictures are not limited: next/image loads them for every visitor from one address.
+    location / {
+        include /etc/nginx/snippets/proxy.conf;
+        proxy_pass $clicon_api;
+    }
+
+    location = /graphql {
+        limit_req zone=clicon burst=200 nodelay;
+        client_max_body_size 30m;  # product pictures
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $clicon_connection;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 120s;  # graphql-ws pings every 12 s
+        proxy_pass $clicon_api;
+    }
+}

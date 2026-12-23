@@ -1,0 +1,77 @@
+# Clicon on the legendaxad.org server, next to the live site (/opt/gis). Run it with ./clicon.sh.
+#
+# - Its own project, so the live site's deploys never touch it and it never touches theirs.
+# - No ports here: the live site's Nginx is the only public entry point and reaches these
+#   containers over its "edge" network. Service names are DNS names on that shared network, so
+#   they must keep the "clicon-" prefix ("web" or "backend" would steal the live site's traffic).
+# - The server has 1 GB of RAM: every container has a hard limit, and oom_score_adj makes Linux
+#   stop Clicon first, never the live site, if memory runs out.
+name: clicon
+
+x-common: &common
+  restart: unless-stopped
+  init: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  oom_score_adj: 800
+  logging:
+    driver: json-file
+    options: { max-size: "5m", max-file: "2" }
+
+services:
+  clicon-api:
+    <<: *common
+    image: ghcr.io/legendaxad/clicon-api:latest
+    env_file: .env.prod
+    environment:
+      NODE_OPTIONS: --max-old-space-size=128
+    volumes:
+      - uploads:/app/uploads
+    networks: [edge]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3007/"]
+      interval: 60s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 3s
+      retries: 3
+    mem_limit: 192m
+    cpus: 0.75
+
+  clicon-batch:
+    <<: *common
+    image: ghcr.io/legendaxad/clicon-api:latest
+    command: ["node", "dist/apps/clicon-batch/main"]
+    env_file: .env.prod
+    environment:
+      NODE_OPTIONS: --max-old-space-size=64
+    networks: [edge]
+    mem_limit: 128m
+    cpus: 0.25
+
+  clicon-web:
+    <<: *common
+    image: ghcr.io/legendaxad/clicon-web:latest
+    environment:
+      NODE_OPTIONS: --max-old-space-size=128
+    # next/image loads pictures from the public API address: go straight to Nginx on this server
+    extra_hosts:
+      - "api-clicon.legendaxad.org:host-gateway"
+    networks: [edge]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/about"]
+      interval: 60s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 3s
+      retries: 3
+    mem_limit: 224m
+    cpus: 0.75
+
+networks:
+  edge:
+    name: gis-prod_edge
+    external: true
+
+volumes:
+  uploads:

@@ -171,7 +171,7 @@ export class MemberResolver {
 		const validMime = validMimeTypes.includes(mimetype);
 		if (!validMime) throw new BadRequestException(Message.PROVIDE_ALLOWED_FORMAT);
 
-		const imageName = getSerialForImage(filename);
+		const imageName = getSerialForImage(mimetype);
 		const url = `uploads/${target}/${imageName}`;
 		const stream = createReadStream();
 
@@ -205,7 +205,7 @@ export class MemberResolver {
 				const validMime = validMimeTypes.includes(mimetype);
 				if (!validMime) throw new BadRequestException(Message.PROVIDE_ALLOWED_FORMAT);
 
-				const imageName = getSerialForImage(filename);
+				const imageName = getSerialForImage(mimetype);
 				const url = `uploads/${target}/${imageName}`;
 				const stream = createReadStream();
 

@@ -1,7 +1,8 @@
 /**
  * npm run seed
  * wipes the DEV database and loads the same members, categories and products every time.
- * it never runs with NODE_ENV=production.
+ * with NODE_ENV=production it uses MONGO_PROD, and runs only when SEED_RESET=yes and
+ * SEED_ADMIN_PASSWORD, SEED_SELLER_PASSWORD and SEED_BUYER_PASSWORD are set (see deploy/clicon.sh).
  */
 import 'dotenv/config';
 import * as fs from 'fs';
@@ -40,8 +41,17 @@ import {
 	seedShoppers,
 } from './seed.data';
 
-const ROOT = path.join(__dirname, '../../..');
-const IMAGES = path.join(__dirname, 'images');
+const ROOT = process.cwd();
+const IMAGES = path.join(ROOT, 'apps/clicon-api/seed/images');
+const isProduction = process.env.NODE_ENV === 'production';
+
+/** the passwords in seed.data.ts are public on GitHub, so a public server must bring its own **/
+const seedPassword = (memberType: MemberType, devPassword: string): string => {
+	if (!isProduction) return devPassword;
+	const password = process.env[`SEED_${memberType === MemberType.USER ? 'BUYER' : memberType}_PASSWORD`];
+	if (!password || password.length < 8) throw new Error(`SEED password for ${memberType} is missing or too short`);
+	return password;
+};
 
 const copyImage = (name: string, target: string, from = 'product'): string => {
 	const dir = path.join(ROOT, 'uploads', target);
@@ -52,9 +62,12 @@ const copyImage = (name: string, target: string, from = 'product'): string => {
 };
 
 async function seed() {
-	if (process.env.NODE_ENV === 'production') throw new Error('Seed is for the development database only');
-	const uri = process.env.MONGO_DEV;
-	if (!uri) throw new Error('MONGO_DEV is missing in .env');
+	if (isProduction && process.env.SEED_RESET !== 'yes')
+		throw new Error('This wipes the production database. Set SEED_RESET=yes to confirm');
+	const uri = isProduction ? process.env.MONGO_PROD : process.env.MONGO_DEV;
+	if (!uri) throw new Error(`${isProduction ? 'MONGO_PROD' : 'MONGO_DEV'} is missing in .env`);
+	/** checked before anything is wiped **/
+	seedMembers.forEach((ele) => seedPassword(ele.memberType, ele.password));
 
 	await mongoose.connect(uri);
 	console.log('Seed: connected to', mongoose.connection.name);
@@ -102,7 +115,7 @@ async function seed() {
 		const { key, password, ...rest } = ele as any;
 		const member = await Member.create({
 			...rest,
-			memberPassword: await bcrypt.hash(password, 10),
+			memberPassword: await bcrypt.hash(seedPassword(rest.memberType, password), 10),
 			memberStatus: rest.memberStatus ?? MemberStatus.ACTIVE,
 			approvedAt: rest.memberStoreName && !rest.memberStatus ? new Date() : undefined,
 			// sam and newshop stay unverified, so the verify email page can be tried
@@ -587,7 +600,11 @@ async function seed() {
 	console.log(
 		`Seed: ${seedMembers.length + seedShoppers.length} members, ${seedCategories.length} categories, ${seedProducts.length} products, ${coupons.length} coupons, ${orderCount} orders, ${reviewCount} reviews, ${seedArticles.length} articles, ${commentCount} comments`,
 	);
-	console.log('Seed: admin@clicon.com / admin1234, techstore@clicon.com / seller1234, kevin@clicon.com / buyer1234');
+	console.log(
+		isProduction
+			? 'Seed: admin@clicon.com, techstore@clicon.com and kevin@clicon.com use the SEED_..._PASSWORD values'
+			: 'Seed: admin@clicon.com / admin1234, techstore@clicon.com / seller1234, kevin@clicon.com / buyer1234',
+	);
 	console.log('Seed: coupons CLICON10, SAVE50, WELCOME5. Track order #96459761 with kevin@clicon.com');
 	await mongoose.disconnect();
 }
