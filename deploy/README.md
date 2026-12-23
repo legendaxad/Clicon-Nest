@@ -65,7 +65,7 @@ so a leaked key gives nobody a shell on the server that also runs the live site.
    ssh-keygen -lf /tmp/clicon_known_hosts   # must match the line in ~/.ssh/known_hosts: ssh-keygen -lF 52.141.2.114
    ```
 
-2. On the server, as `deploy`, add one line to `~/.ssh/authorized_keys`: this text, a space, then the content of
+2. On the server, as `deploy`, run `git -C ~/clicon pull` to get the new `clicon.sh`. Then add one line to `~/.ssh/authorized_keys`: this text, a space, then the content of
    `~/.ssh/clicon_deploy.pub`.
 
    ```
