@@ -200,7 +200,7 @@ export class MemberResolver {
 		const uploadedImages = [];
 		const promisedList = files.map(async (img: Promise<FileUpload>, index: number): Promise<void> => {
 			try {
-				const { filename, mimetype, createReadStream } = await img;
+				const { mimetype, createReadStream } = await img;
 
 				const validMime = validMimeTypes.includes(mimetype);
 				if (!validMime) throw new BadRequestException(Message.PROVIDE_ALLOWED_FORMAT);

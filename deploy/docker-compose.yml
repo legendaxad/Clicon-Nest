@@ -21,7 +21,7 @@ x-common: &common
 services:
   clicon-api:
     <<: *common
-    image: ghcr.io/legendaxad/clicon-api:latest
+    image: ghcr.io/legendaxad/clicon-api:${API_TAG:-latest}
     env_file: .env.prod
     environment:
       NODE_OPTIONS: --max-old-space-size=128
@@ -40,7 +40,7 @@ services:
 
   clicon-batch:
     <<: *common
-    image: ghcr.io/legendaxad/clicon-api:latest
+    image: ghcr.io/legendaxad/clicon-api:${API_TAG:-latest}
     command: ["node", "dist/apps/clicon-batch/main"]
     env_file: .env.prod
     environment:
@@ -51,7 +51,7 @@ services:
 
   clicon-web:
     <<: *common
-    image: ghcr.io/legendaxad/clicon-web:latest
+    image: ghcr.io/legendaxad/clicon-web:${WEB_TAG:-latest}
     environment:
       NODE_OPTIONS: --max-old-space-size=128
     # next/image loads pictures from the public API address: go straight to Nginx on this server

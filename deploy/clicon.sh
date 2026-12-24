@@ -3,6 +3,8 @@
 #
 #   ./clicon.sh env      first time: asks for the MongoDB Atlas address, makes the secrets
 #   ./clicon.sh up       download the newest images and (re)start Clicon
+#   ./clicon.sh use      go back to an older image: ./clicon.sh use api 1a2b3c4 (or web, or latest)
+#   ./clicon.sh deploy   git pull, then up (GitHub Actions runs this after a merge)
 #   ./clicon.sh seed     WIPE the Clicon database and load the demo data
 #   ./clicon.sh cert     get the HTTPS certificate (needs the two DNS records)
 #   ./clicon.sh nginx    connect the two addresses in the live site's Nginx (reload, no restart)
@@ -66,10 +68,36 @@ EOF
 cmd_up() {
   need_env
   docker network inspect gis-prod_edge >/dev/null 2>&1 || die "the live site's network is missing: is the live site running?"
+  # .env only holds the versions chosen with "use"
+  [[ ! -s .env ]] || log "not on latest: $(xargs <.env). Undo with ./clicon.sh use api|web latest"
   docker compose pull --quiet
   docker compose up -d --wait --wait-timeout 180 || die "Clicon did not start: docker compose logs --tail 50"
   docker image prune -f >/dev/null
   docker compose ps
+}
+
+cmd_use() {
+  local app="${1:-}" tag="${2:-}" key
+  case "$app" in
+    api) key=API_TAG ;;
+    web) key=WEB_TAG ;;
+    *) die "for example: ./clicon.sh use api 1a2b3c4" ;;
+  esac
+  [[ "$tag" =~ ^(latest|[0-9a-f]{7})$ ]] || die "the version is the first 7 characters of a commit on master, or latest"
+  need_env
+  docker pull --quiet "ghcr.io/legendaxad/clicon-$app:$tag" || die "there is no image for $tag, nothing changed"
+  touch .env
+  sed -i "/^$key=/d" .env
+  [[ "$tag" == latest ]] || echo "$key=$tag" >>.env
+  cmd_up
+}
+
+cmd_deploy() {
+  # Both projects can deploy at the same moment: the second one waits.
+  exec 9>"$HOME/.clicon-deploy.lock"
+  flock -w 600 9 || die "another deploy is still running"
+  git pull --ff-only --quiet
+  exec ./clicon.sh up
 }
 
 cmd_seed() {
@@ -146,6 +174,6 @@ cmd_remove() {
 }
 
 case "${1:-}" in
-  env | up | seed | cert | nginx | status | logins | remove) "cmd_$1" ;;
-  *) sed -n '2,15p' "$0"; exit 2 ;;
+  env | up | use | deploy | seed | cert | nginx | status | logins | remove) "cmd_$1" "${@:2}" ;;
+  *) sed -n '2,17p' "$0"; exit 2 ;;
 esac

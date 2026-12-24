@@ -29,9 +29,18 @@ npm run start:dev:batch     # batch server (optional)
 
 Leave `MAIL_HOST` empty in development. Verification and password reset codes are then printed in the API console as `[DEV MAIL]`.
 
+## Checks and workflow
+
+```bash
+npm run lint:check && npm run format:check && npm run typecheck && npm test
+```
+
+Work on a branch and open a pull request: GitHub Actions runs the same checks and the build, and `master` only takes
+changes that pass. Every merge builds an image named after its commit, so the server can go back to any version.
+
 ## Deploy
 
-See [deploy/README.md](deploy/README.md).
+Live at [clicon.legendaxad.org](https://clicon.legendaxad.org). See [deploy/README.md](deploy/README.md).
 
 ## Demo accounts (local, after `npm run seed`)
 
