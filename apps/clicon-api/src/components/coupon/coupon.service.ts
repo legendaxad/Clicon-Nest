@@ -73,7 +73,7 @@ export class CouponService {
 
 	public async updateCouponByAdmin(input: CouponUpdate): Promise<Coupon> {
 		const { _id, ...update } = input;
-		const result = await this.couponModel.findByIdAndUpdate(_id, update, { new: true }).exec();
+		const result = await this.couponModel.findByIdAndUpdate(_id, update, { returnDocument: 'after' }).exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 		return result;
 	}

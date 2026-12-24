@@ -567,25 +567,29 @@ async function seed() {
 	]);
 
 	/** RANK: same formula as the nightly BATCH_PRODUCT_RANK job **/
-	await Product.updateMany({}, [
-		{
-			$set: {
-				productRank: {
-					$round: [
-						{
-							$add: [
-								{ $multiply: ['$productSold', RANK_WEIGHTS.sold] },
-								{ $multiply: ['$productLikes', RANK_WEIGHTS.likes] },
-								{ $multiply: ['$productViews', RANK_WEIGHTS.views] },
-								{ $multiply: ['$productRating', '$productReviews', RANK_WEIGHTS.ratingPerReview] },
-							],
-						},
-						0,
-					],
+	await Product.updateMany(
+		{},
+		[
+			{
+				$set: {
+					productRank: {
+						$round: [
+							{
+								$add: [
+									{ $multiply: ['$productSold', RANK_WEIGHTS.sold] },
+									{ $multiply: ['$productLikes', RANK_WEIGHTS.likes] },
+									{ $multiply: ['$productViews', RANK_WEIGHTS.views] },
+									{ $multiply: ['$productRating', '$productReviews', RANK_WEIGHTS.ratingPerReview] },
+								],
+							},
+							0,
+						],
+					},
 				},
 			},
-		},
-	]);
+		],
+		{ updatePipeline: true },
+	);
 
 	/** COUNTERS **/
 	for (const key of Object.keys(categoryIds)) {

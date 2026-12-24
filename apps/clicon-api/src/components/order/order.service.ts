@@ -527,7 +527,7 @@ export class OrderService {
 			.findOneAndUpdate(
 				{ _id: order._id, orderStatus: order.orderStatus },
 				{ $set: set, $push: { orderActivities: activity } },
-				{ new: true },
+				{ returnDocument: 'after' },
 			)
 			.lean()
 			.exec();

@@ -291,7 +291,7 @@ export class ProductService {
 		let result: Product;
 		try {
 			result = await this.productModel
-				.findOneAndUpdate({ _id: input._id, memberId: memberId }, input, { new: true })
+				.findOneAndUpdate({ _id: input._id, memberId: memberId }, input, { returnDocument: 'after' })
 				.exec();
 		} catch (err) {
 			console.log('Error, Service.model:', err instanceof Error ? err.message : err);
@@ -372,7 +372,9 @@ export class ProductService {
 		}
 		if (input.productStatus === ProductStatus.DELETE) input.deletedAt = moment().toDate();
 
-		const result: Product = await this.productModel.findByIdAndUpdate(input._id, input, { new: true }).exec();
+		const result: Product = await this.productModel
+			.findByIdAndUpdate(input._id, input, { returnDocument: 'after' })
+			.exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 
 		if (input.deletedAt) await this.productCountersEditor(target, -1);
@@ -389,7 +391,9 @@ export class ProductService {
 
 	public async productStatsEditor(input: StatisticModifier) {
 		const { _id, targetKey, modifier } = input;
-		return await this.productModel.findByIdAndUpdate(_id, { $inc: { [targetKey]: modifier } }, { new: true }).exec();
+		return await this.productModel
+			.findByIdAndUpdate(_id, { $inc: { [targetKey]: modifier } }, { returnDocument: 'after' })
+			.exec();
 	}
 
 	private async productCountersEditor(product: Product, modifier: number): Promise<void> {

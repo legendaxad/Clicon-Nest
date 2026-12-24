@@ -92,7 +92,7 @@ export class MemberService {
 					memberStatus: { $in: [MemberStatus.ACTIVE, MemberStatus.PENDING] },
 				},
 				input,
-				{ new: true },
+				{ returnDocument: 'after' },
 			)
 			.exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
@@ -113,7 +113,7 @@ export class MemberService {
 
 		const memberPassword = await this.authService.hashPassword(newPassword);
 		const result: Member = await this.memberModel
-			.findByIdAndUpdate(memberId, { memberPassword: memberPassword }, { new: true })
+			.findByIdAndUpdate(memberId, { memberPassword: memberPassword }, { returnDocument: 'after' })
 			.exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 
@@ -158,7 +158,11 @@ export class MemberService {
 		// the code reached the inbox, so the email is verified too
 		const memberPassword = await this.authService.hashPassword(newPassword);
 		const result: Member = await this.memberModel
-			.findByIdAndUpdate(member._id, { memberPassword: memberPassword, memberVerified: true }, { new: true })
+			.findByIdAndUpdate(
+				member._id,
+				{ memberPassword: memberPassword, memberVerified: true },
+				{ returnDocument: 'after' },
+			)
 			.exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 
@@ -183,7 +187,7 @@ export class MemberService {
 		await this.codeService.useCode(memberId, CodeType.VERIFY_EMAIL, input.code);
 
 		const result: Member = await this.memberModel
-			.findByIdAndUpdate(memberId, { memberVerified: true }, { new: true })
+			.findByIdAndUpdate(memberId, { memberVerified: true }, { returnDocument: 'after' })
 			.exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 
@@ -208,7 +212,7 @@ export class MemberService {
 			.findOneAndUpdate(
 				{ _id: memberId, memberStatus: { $in: [MemberStatus.ACTIVE, MemberStatus.PENDING] } },
 				{ [targetKey]: input.address },
-				{ new: true },
+				{ returnDocument: 'after' },
 			)
 			.lean()
 			.exec();
@@ -236,7 +240,7 @@ export class MemberService {
 					memberCards: { $not: { $elemMatch: { cardLast4: card.cardLast4, cardExpiry: card.cardExpiry } } },
 				},
 				{ $push: { memberCards: card } },
-				{ new: true },
+				{ returnDocument: 'after' },
 			)
 			.lean()
 			.exec();
@@ -246,7 +250,7 @@ export class MemberService {
 
 	public async removeMemberCard(memberId: ObjectId, cardId: ObjectId): Promise<Member> {
 		const result: Member = await this.memberModel
-			.findOneAndUpdate({ _id: memberId }, { $pull: { memberCards: { _id: cardId } } }, { new: true })
+			.findOneAndUpdate({ _id: memberId }, { $pull: { memberCards: { _id: cardId } } }, { returnDocument: 'after' })
 			.lean()
 			.exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
@@ -288,7 +292,9 @@ export class MemberService {
 			const viewInput = { memberId: memberId, viewRefId: targetId, viewGroup: ViewGroup.MEMBER };
 			const newView = await this.viewService.recordView(viewInput);
 			if (newView) {
-				await this.memberModel.findOneAndUpdate(search, { $inc: { memberViews: 1 } }, { new: true }).exec();
+				await this.memberModel
+					.findOneAndUpdate(search, { $inc: { memberViews: 1 } }, { returnDocument: 'after' })
+					.exec();
 				targetMember.memberViews++;
 			}
 		}
@@ -347,7 +353,9 @@ export class MemberService {
 		}
 		if (input.memberStatus === MemberStatus.DELETE) input.deletedAt = moment().toDate();
 
-		const result: Member = await this.memberModel.findOneAndUpdate({ _id: input._id }, input, { new: true }).exec();
+		const result: Member = await this.memberModel
+			.findOneAndUpdate({ _id: input._id }, input, { returnDocument: 'after' })
+			.exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 
 		return result;
@@ -361,7 +369,7 @@ export class MemberService {
 				{
 					$inc: { [targetKey]: modifier },
 				},
-				{ new: true },
+				{ returnDocument: 'after' },
 			)
 			.exec();
 	}

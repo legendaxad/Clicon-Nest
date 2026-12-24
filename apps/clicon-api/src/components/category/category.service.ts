@@ -53,7 +53,9 @@ export class CategoryService {
 		if (input.categoryName) input.categorySlug = makeSlug(input.categoryName);
 		try {
 			const result: Category = await this.categoryModel
-				.findOneAndUpdate({ _id: input._id, categoryStatus: { $ne: CategoryStatus.DELETE } }, input, { new: true })
+				.findOneAndUpdate({ _id: input._id, categoryStatus: { $ne: CategoryStatus.DELETE } }, input, {
+					returnDocument: 'after',
+				})
 				.exec();
 			if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 
@@ -67,6 +69,8 @@ export class CategoryService {
 
 	public async categoryStatsEditor(input: StatisticModifier): Promise<Category> {
 		const { _id, targetKey, modifier } = input;
-		return await this.categoryModel.findByIdAndUpdate(_id, { $inc: { [targetKey]: modifier } }, { new: true }).exec();
+		return await this.categoryModel
+			.findByIdAndUpdate(_id, { $inc: { [targetKey]: modifier } }, { returnDocument: 'after' })
+			.exec();
 	}
 }
