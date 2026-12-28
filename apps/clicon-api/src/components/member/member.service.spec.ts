@@ -17,6 +17,7 @@ describe('MemberService', () => {
 			hashPassword: jest.fn().mockResolvedValue('hashed'),
 			comparePasswords: jest.fn(async (password) => password === 'right1234'),
 			createToken: jest.fn().mockResolvedValue('token'),
+			clearMemberCache: jest.fn(),
 		};
 		const codeService = { createCode: jest.fn().mockResolvedValue('123456') };
 		const mailService = { sendCode: jest.fn().mockResolvedValue(undefined) };
@@ -27,6 +28,7 @@ describe('MemberService', () => {
 			{} as any,
 			codeService as any,
 			mailService as any,
+			{} as any,
 		);
 	});
 
@@ -72,17 +74,40 @@ describe('MemberService', () => {
 		it('refuses a wrong password', async () => {
 			memberModel.findOne.mockReturnValue(mockQuery({ memberStatus: MemberStatus.ACTIVE }));
 
-			await expect(login('wrong1234')).rejects.toThrow(Message.WRONG_PASSWORD);
+			await expect(login('wrong1234')).rejects.toThrow(Message.WRONG_LOGIN);
+		});
+
+		it('gives the same answer for an email that has no account', async () => {
+			memberModel.findOne.mockReturnValue(mockQuery(null));
+			authService.comparePasswords.mockResolvedValue(false);
+
+			await expect(login('right1234')).rejects.toThrow(Message.WRONG_LOGIN);
 		});
 
 		it.each([
 			[MemberStatus.BLOCK, Message.BLOCKED_MEMBER],
-			[MemberStatus.DELETE, Message.NO_MEMBER_EMAIL],
+			[MemberStatus.DELETE, Message.WRONG_LOGIN],
 		])('refuses a %s member, even with the right password', async (memberStatus, message) => {
 			memberModel.findOne.mockReturnValue(mockQuery({ memberStatus }));
 
 			await expect(login('right1234')).rejects.toThrow(message);
 		});
+	});
+
+	it('makes old tokens invalid when the password changes', async () => {
+		memberModel.findById.mockReturnValue(mockQuery({ memberPassword: 'hashed' }));
+		memberModel.findByIdAndUpdate = jest.fn((_id, input) => mockQuery(input));
+		await memberService.changePassword(
+			'memberId' as any,
+			{
+				currentPassword: 'right1234',
+				newPassword: 'fresh1234',
+				confirmPassword: 'fresh1234',
+			} as any,
+		);
+
+		expect(memberModel.findByIdAndUpdate.mock.calls[0][1].passwordChangedAt).toBeInstanceOf(Date);
+		expect(authService.clearMemberCache).toHaveBeenCalledWith('memberId');
 	});
 
 	describe('updateMemberByAdmin', () => {

@@ -1,8 +1,18 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, ObjectId, PipelineStage } from 'mongoose';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import moment from 'moment';
-import { CartLine, CartSummary, Order, OrderGroup, OrderStats, OrderItem, Orders } from '../../libs/dto/order/order';
+import {
+	CartLine,
+	CartSummary,
+	Order,
+	OrderGroup,
+	OrderItem,
+	Orders,
+	OrderStats,
+	ShippingOption,
+} from '../../libs/dto/order/order';
 import {
 	CartInput,
 	OrderInput,
@@ -14,27 +24,35 @@ import { OrderUpdate, OrderUpdateByAdmin } from '../../libs/dto/order/order.upda
 import { Product } from '../../libs/dto/product/product';
 import { Member } from '../../libs/dto/member/member';
 import { Message, Direction } from '../../libs/enums/common.enum';
-import { OrderStatus, PaymentMethod, PaymentStatus } from '../../libs/enums/order.enum';
+import {
+	hiddenPaymentStatuses,
+	OrderStatus,
+	PaymentMethod,
+	PaymentStatus,
+	ShippingMethod,
+} from '../../libs/enums/order.enum';
+import { NotificationType } from '../../libs/enums/notification.enum';
 import { ProductStatus } from '../../libs/enums/product.enum';
 import { MemberStatus, MemberType } from '../../libs/enums/member.enum';
 import {
-	DECLINED_TEST_CARD,
-	DELIVERY_DAYS,
 	escapeRegex,
-	isCardExpired,
-	isValidCardNumber,
 	lookupMember,
 	lookupSeller,
 	makeOrderCode,
+	PAYMENT_CURRENCY,
+	PAYMENT_SESSION_MINUTES,
 	roundMoney,
-	SHIPPING_FEE,
-	SHIPPING_FREE_FROM,
 	shapeIntoMongoObjectId,
+	shippingMethods,
 } from '../../libs/config';
 import { T } from '../../libs/types/common';
 import { CouponCheck, CouponService } from '../coupon/coupon.service';
 import { LiveService } from '../live/live.service';
 import { MemberService } from '../member/member.service';
+import { PaymentService, PaymentSession } from '../payment/payment.service';
+import { PointService } from '../point/point.service';
+import { AlertService } from '../alert/alert.service';
+import { NotificationService } from '../notification/notification.service';
 
 /** the next step a seller may take from each status **/
 const nextStatus: { [key in OrderStatus]?: OrderStatus } = {
@@ -43,6 +61,9 @@ const nextStatus: { [key in OrderStatus]?: OrderStatus } = {
 	[OrderStatus.ON_THE_ROAD]: OrderStatus.DELIVERED,
 };
 const cancellable = [OrderStatus.PLACED, OrderStatus.PACKAGING];
+const WAITING_TEXT = 'We are waiting for your payment.';
+const PAID_TEXT = 'We received your payment and your order is confirmed.';
+const NOT_PAID_TEXT = 'The payment was not finished, so this order was closed. Nothing was charged.';
 
 const activityText = (status: OrderStatus, storeName?: string): string => {
 	switch (status) {
@@ -72,6 +93,10 @@ export class OrderService {
 		private couponService: CouponService,
 		private liveService: LiveService,
 		private memberService: MemberService,
+		private paymentService: PaymentService,
+		private pointService: PointService,
+		private alertService: AlertService,
+		private notificationService: NotificationService,
 	) {}
 
 	/** CART: prices, stock and coupon always come from the database, never from the browser **/
@@ -103,7 +128,13 @@ export class OrderService {
 		}
 
 		const afterDiscount = roundMoney(subtotal - discount);
-		const shipping = subtotal === 0 || afterDiscount >= SHIPPING_FREE_FROM ? 0 : SHIPPING_FEE;
+		const shippingMethod = input.shippingMethod ?? ShippingMethod.STANDARD;
+		const shippingOptions = this.getShippingOptions(afterDiscount);
+		const shipping = subtotal ? shippingOptions.find((ele) => ele.shippingMethod === shippingMethod).shippingFee : 0;
+
+		const balance = memberId ? await this.pointService.getBalance(memberId) : 0;
+		const pointUse = this.pointService.getPointUse(balance, afterDiscount);
+		const pointsDiscount = input.usePoints ? pointUse.discount : 0;
 		const sellers = new Set(lines.filter((ele) => ele.available).map((ele) => String(ele.sellerId)));
 
 		const summary: CartSummary = {
@@ -111,12 +142,26 @@ export class OrderService {
 			subtotal: subtotal,
 			discount: discount,
 			shipping: shipping,
-			total: roundMoney(afterDiscount + shipping),
+			shippingMethod: shippingMethod,
+			shippingOptions: shippingOptions,
+			pointsUsable: pointUse.points,
+			pointsUsed: input.usePoints ? pointUse.points : 0,
+			pointsDiscount: pointsDiscount,
+			total: roundMoney(afterDiscount - pointsDiscount + shipping),
 			sellerCount: sellers.size,
 			couponCode: couponCheck?.coupon?.couponCode ?? (input.couponCode ? input.couponCode.toUpperCase() : undefined),
 			couponProblem: couponCheck?.problem,
 		};
 		return { summary, lines, couponCheck };
+	}
+
+	/** amount = products after the coupon **/
+	private getShippingOptions(amount: number): ShippingOption[] {
+		return shippingMethods.map((ele) => ({
+			...ele,
+			shippingFee: ele.shippingFreeFrom !== null && amount >= ele.shippingFreeFrom ? 0 : ele.shippingFee,
+			expectedAt: moment().add(ele.shippingDays, 'days').toDate(),
+		}));
 	}
 
 	private prepareLine(memberId: ObjectId | null, item: OrderItemInput, products: T[]): PreparedLine {
@@ -183,48 +228,107 @@ export class OrderService {
 
 	public async createOrder(input: OrderInput): Promise<OrderGroup> {
 		const { memberId } = input;
+		this.paymentService.checkMethod(input.paymentMethod);
 		const { summary, lines, couponCheck } = await this.buildCart(memberId, input);
 
 		if (lines.some((ele) => !ele.available)) throw new BadRequestException(Message.CART_PROBLEM);
 		if (couponCheck?.problem) throw new BadRequestException(couponCheck.problem);
 
-		const paymentCard = await this.checkPayment(input);
+		const byCard = input.paymentMethod === PaymentMethod.CARD;
+		const customerId = byCard ? await this.openPaymentCustomer(memberId) : undefined;
 
-		// 1. take the stock, one product at a time, and give it back if any of them fails
-		const taken: PreparedLine[] = [];
+		// 1. take the stock, the coupon and the points one by one; if a step fails, everything taken before goes back
+		const undo: (() => Promise<unknown>)[] = [];
+		const stop = async (message: string): Promise<never> => {
+			for (const step of undo.reverse()) await step();
+			throw new BadRequestException(message);
+		};
 		for (const line of lines) {
-			const ok = await this.takeStock(line);
-			if (!ok) {
-				for (const done of taken) await this.giveBackStock(done);
-				throw new BadRequestException(Message.OUT_OF_STOCK);
-			}
-			taken.push(line);
+			if (!(await this.takeStock(line))) return await stop(Message.OUT_OF_STOCK);
+			undo.push(() => this.giveBackStock(line));
 		}
-
-		// 2. coupon use, also atomic
 		if (couponCheck?.coupon) {
-			const used = await this.couponService.useCoupon(couponCheck.coupon._id);
-			if (!used) {
-				for (const done of taken) await this.giveBackStock(done);
-				throw new BadRequestException(Message.COUPON_USED_UP);
-			}
+			const { _id, couponCode } = couponCheck.coupon;
+			if (!(await this.couponService.useCoupon(_id))) return await stop(Message.COUPON_USED_UP);
+			undo.push(() => this.couponService.releaseCoupon(couponCode));
+		}
+		if (summary.pointsUsed) {
+			const taken = await this.pointService.takePoints(memberId, summary.pointsUsed);
+			if (!taken) return await stop(Message.NOT_ENOUGH_POINTS);
+			undo.push(() => this.pointService.giveBackPoints(memberId, summary.pointsUsed));
 		}
 
-		// 3. one order per seller, the discount is shared by order value and shipping goes on the first order
+		// 2. one order per seller; a card order waits as PENDING until the provider confirms the payment
 		const groupCode = await this.makeUniqueGroupCode();
-		const sellerIds = [...new Set(lines.map((ele) => String(ele.sellerId)))];
-		const paid = input.paymentMethod !== PaymentMethod.CASH;
-		const now = new Date();
-		let discountLeft = summary.discount;
+		const docs = this.makeOrderDocs(input, summary, lines, groupCode, couponCheck?.coupon?.couponCode);
+		let orders: Order[];
+		try {
+			orders = (await this.orderModel.insertMany(docs)).map((ele) => ele.toObject() as Order);
+		} catch (err) {
+			console.log('Error, Service.createOrder:', err instanceof Error ? err.message : err);
+			return await stop(Message.CREATE_FAILED);
+		}
+		for (const order of orders) await this.pointService.recordUsed(order);
+		await this.publishStocks(lines.map((ele) => ele.productId));
 
-		const docs = sellerIds.map((sellerId, index) => {
+		if (!byCard) {
+			for (const order of orders) await this.announceOrder(order);
+			return await this.getOrderGroup(memberId, groupCode);
+		}
+
+		// 3. the buyer pays on the provider's page; without that page the order is closed again
+		try {
+			const session = await this.paymentService.createSession({
+				orderGroupCode: groupCode,
+				amount: summary.total,
+				itemTitles: lines.map((ele) => `${ele.itemQuantity} x ${ele.itemTitle}`),
+				email: input.orderAddress.email,
+				customerId: customerId,
+			});
+			await this.orderModel.updateMany({ orderGroupCode: groupCode }, { paymentSessionId: session.sessionId }).exec();
+			const group = await this.getOrderGroup(memberId, groupCode);
+			return { ...group, paymentUrl: session.paymentUrl };
+		} catch (err) {
+			console.log('Error, Service.createOrder:', err instanceof Error ? err.message : err);
+			await this.closeUnpaidGroup(groupCode);
+			throw new BadRequestException(Message.PAYMENT_NOT_STARTED);
+		}
+	}
+
+	private async openPaymentCustomer(memberId: ObjectId): Promise<string> {
+		try {
+			return await this.memberService.getPaymentCustomer(memberId);
+		} catch (err) {
+			console.log('Error, openPaymentCustomer:', err instanceof Error ? err.message : err);
+			throw new BadRequestException(Message.PAYMENT_NOT_STARTED);
+		}
+	}
+
+	/** the discount and the points are shared by order value, the shipping goes on the first order **/
+	private makeOrderDocs(
+		input: OrderInput,
+		summary: CartSummary,
+		lines: PreparedLine[],
+		groupCode: string,
+		couponCode?: string,
+	): Partial<Order>[] {
+		const sellerIds = [...new Set(lines.map((ele) => String(ele.sellerId)))];
+		const byCard = input.paymentMethod === PaymentMethod.CARD;
+		const expectedAt = summary.shippingOptions.find((ele) => ele.shippingMethod === summary.shippingMethod).expectedAt;
+		let discountLeft = summary.discount,
+			pointsLeft = summary.pointsUsed;
+
+		return sellerIds.map((sellerId, index) => {
 			const sellerLines = lines.filter((ele) => String(ele.sellerId) === sellerId);
 			const subtotal = roundMoney(sellerLines.reduce((sum, ele) => sum + ele.itemPrice * ele.itemQuantity, 0));
+			const share = summary.subtotal ? subtotal / summary.subtotal : 0;
 			const isLast = index === sellerIds.length - 1;
-			const discount = isLast
-				? roundMoney(discountLeft)
-				: roundMoney(summary.subtotal ? (summary.discount * subtotal) / summary.subtotal : 0);
+
+			const discount = isLast ? roundMoney(discountLeft) : roundMoney(summary.discount * share);
 			discountLeft = roundMoney(discountLeft - discount);
+			const points = isLast ? pointsLeft : Math.floor(summary.pointsUsed * share);
+			pointsLeft -= points;
+			const pointsDiscount = this.pointService.getPointsValue(points);
 			const shipping = index === 0 ? summary.shipping : 0;
 
 			const items: OrderItem[] = sellerLines.map((ele) => ({
@@ -236,84 +340,186 @@ export class OrderService {
 				itemQuantity: ele.itemQuantity,
 				itemOptions: ele.itemOptions,
 			}));
-			const activities = [
-				{ activityStatus: OrderStatus.PLACED, activityText: activityText(OrderStatus.PLACED), createdAt: now },
-			];
+			const activity = {
+				activityStatus: OrderStatus.PLACED,
+				activityText: byCard ? WAITING_TEXT : activityText(OrderStatus.PLACED),
+				createdAt: new Date(),
+			};
 
 			return {
 				orderCode: sellerIds.length > 1 ? `${groupCode}-${index + 1}` : groupCode,
 				orderGroupCode: groupCode,
 				orderStatus: OrderStatus.PLACED,
 				paymentMethod: input.paymentMethod,
-				paymentStatus: paid ? PaymentStatus.PAID : PaymentStatus.UNPAID,
-				orderPaymentCard: paymentCard,
+				paymentStatus: byCard ? PaymentStatus.PENDING : PaymentStatus.UNPAID,
 				orderItems: items,
 				orderSubtotal: subtotal,
 				orderDiscount: discount,
 				orderShipping: shipping,
-				orderTotal: roundMoney(subtotal - discount + shipping),
-				orderCoupon: couponCheck?.coupon?.couponCode,
+				shippingMethod: summary.shippingMethod,
+				orderPoints: points,
+				orderPointsDiscount: pointsDiscount,
+				orderTotal: roundMoney(subtotal - discount - pointsDiscount + shipping),
+				orderCoupon: couponCode,
 				orderAddress: input.orderAddress,
 				orderNote: input.orderNote,
-				orderActivities: activities,
-				expectedAt: moment().add(DELIVERY_DAYS, 'days').toDate(),
-				memberId: memberId,
+				orderActivities: [activity],
+				expectedAt: expectedAt,
+				memberId: input.memberId,
 				sellerId: shapeIntoMongoObjectId(sellerId),
 			};
 		});
-
-		let orders: Order[];
-		try {
-			orders = (await this.orderModel.insertMany(docs)).map((ele) => ele.toObject() as Order);
-		} catch (err) {
-			console.log('Error, Service.createOrder:', err.message);
-			for (const done of taken) await this.giveBackStock(done);
-			if (couponCheck?.coupon) await this.couponService.releaseCoupon(couponCheck.coupon.couponCode);
-			throw new BadRequestException(Message.CREATE_FAILED);
-		}
-
-		// 4. counters and live events
-		await this.memberService.memberStatsEditor({ _id: memberId, targetKey: 'memberOrders', modifier: 1 });
-		for (const order of orders) {
-			await this.memberService.memberStatsEditor({ _id: order.sellerId, targetKey: 'memberSales', modifier: 1 });
-			await this.liveService.publishSellerOrder(order);
-		}
-		await this.publishStocks(lines.map((ele) => ele.productId));
-		await this.liveService.publishActivity({
-			productId: lines[0].productId,
-			productTitle: lines[0].itemTitle,
-			productImage: lines[0].itemImage,
-			buyerName: `${input.orderAddress.firstName} ${input.orderAddress.lastName.charAt(0).toUpperCase()}.`,
-			buyerCity: input.orderAddress.city,
-			createdAt: now,
-		});
-
-		return await this.getOrderGroup(memberId, groupCode);
 	}
 
-	/** simulated payment: card numbers are checked like a real form, 4000 0000 0000 0002 is always declined **/
-	private async checkPayment(input: OrderInput): Promise<string | undefined> {
-		if (input.paymentMethod !== PaymentMethod.CARD) return undefined;
+	/** counters and live events of an order that really counts: cash on delivery, or a confirmed card payment **/
+	private async announceOrder(order: Order): Promise<void> {
+		await this.memberService.memberStatsEditor({ _id: order.sellerId, targetKey: 'memberSales', modifier: 1 });
+		await this.liveService.publishSellerOrder(order);
 
-		// a saved card (screen 31) only keeps its last 4 digits, so the simulated payment trusts it
-		if (input.savedCardId) {
-			const member: Member = await this.memberModel.findById(input.memberId).select('memberCards').lean().exec();
-			const card = member?.memberCards?.find((ele) => String(ele._id) === String(input.savedCardId));
-			if (!card) throw new BadRequestException(Message.CARD_REQUIRED);
-			if (isCardExpired(card.cardExpiry)) throw new BadRequestException(Message.CARD_EXPIRED);
-			return `•••• ${card.cardLast4}`;
+		const isFirst = !order.orderCode.includes('-') || order.orderCode.endsWith('-1');
+		if (!isFirst) return;
+		await this.memberService.memberStatsEditor({ _id: order.memberId, targetKey: 'memberOrders', modifier: 1 });
+		const { firstName, lastName, city } = order.orderAddress;
+		await this.liveService.publishActivity({
+			productId: order.orderItems[0].productId,
+			productTitle: order.orderItems[0].itemTitle,
+			productImage: order.orderItems[0].itemImage,
+			buyerName: `${firstName} ${lastName.charAt(0).toUpperCase()}.`,
+			buyerCity: city,
+			createdAt: new Date(),
+		});
+	}
+
+	/** CARD PAYMENT: the result always comes from the provider, never from the browser **/
+
+	/** the buyer is back from the payment page, or wants to pay an open order now **/
+	public async confirmPayment(memberId: ObjectId, orderGroupCode: string): Promise<OrderGroup> {
+		const orders = await this.findGroup({ orderGroupCode: orderGroupCode, memberId: memberId });
+		if (!orders.length) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+
+		let paymentUrl: string | undefined;
+		if (orders.some((ele) => ele.paymentStatus === PaymentStatus.PENDING) && orders[0].paymentSessionId) {
+			const session = await this.settleGroup(orders);
+			if (session.isOpen && !session.isPaid) paymentUrl = session.paymentUrl;
+		}
+		return { ...(await this.getOrderGroup(memberId, orderGroupCode)), paymentUrl };
+	}
+
+	/** from the webhook **/
+	public async settlePaymentSession(sessionId: string): Promise<void> {
+		const orders = await this.findGroup({ paymentSessionId: sessionId });
+		if (orders.length) await this.settleGroup(orders);
+	}
+
+	/** safety net: buyers who closed the page, missed webhooks and refunds that did not go through **/
+	@Cron(CronExpression.EVERY_10_MINUTES, { name: 'SETTLE_PAYMENTS' })
+	public async settlePayments(): Promise<void> {
+		if (!this.paymentService.isCardReady()) return;
+		const limit = moment()
+			.subtract(PAYMENT_SESSION_MINUTES + 4, 'minutes')
+			.toDate();
+		const waiting = await this.orderModel
+			.distinct('orderGroupCode', { paymentStatus: PaymentStatus.PENDING, createdAt: { $lte: limit } })
+			.exec();
+		for (const orderGroupCode of waiting) {
+			try {
+				const orders = await this.findGroup({ orderGroupCode: orderGroupCode });
+				if (orders[0]?.paymentSessionId) await this.settleGroup(orders);
+				else await this.closeUnpaidGroup(orderGroupCode);
+			} catch (err) {
+				console.log('Error, settlePayments:', orderGroupCode, err instanceof Error ? err.message : err);
+			}
 		}
 
-		if (!input.card) throw new BadRequestException(Message.CARD_REQUIRED);
+		const refunds: Order[] = await this.orderModel
+			.find({ paymentStatus: PaymentStatus.REFUND_PENDING, paymentIntentId: { $exists: true } })
+			.lean()
+			.exec();
+		for (const order of refunds) await this.refundOrder(order);
+	}
 
-		const number = input.card.cardNumber.replace(/\s/g, '');
-		if (!isValidCardNumber(number)) throw new BadRequestException(Message.CARD_INVALID);
-		const [month, year] = input.card.cardExpiry.split('/').map((ele) => Number(ele));
-		const expiry = moment({ year: 2000 + year, month: month - 1 }).endOf('month');
-		if (expiry.isBefore(moment())) throw new BadRequestException(Message.CARD_EXPIRED);
-		if (number === DECLINED_TEST_CARD) throw new BadRequestException(Message.PAYMENT_DECLINED);
+	private async findGroup(match: T): Promise<Order[]> {
+		return await this.orderModel.find(match).sort({ orderCode: 1 }).lean().exec();
+	}
 
-		return `•••• ${number.slice(-4)}`;
+	private async settleGroup(orders: Order[]): Promise<PaymentSession> {
+		const { orderGroupCode, paymentSessionId } = orders[0];
+		const session = await this.paymentService.getSession(paymentSessionId);
+		if (session.isPaid) await this.markGroupPaid(orders, session);
+		else if (!session.isOpen) await this.closeUnpaidGroup(orderGroupCode);
+		return session;
+	}
+
+	private async markGroupPaid(orders: Order[], session: PaymentSession): Promise<void> {
+		const total = roundMoney(orders.reduce((sum, ele) => sum + ele.orderTotal, 0));
+		if (total !== session.amount || session.currency !== PAYMENT_CURRENCY) {
+			console.log(`Error, markGroupPaid: #${orders[0].orderGroupCode} costs ${total}, paid ${session.amount}`);
+			throw new InternalServerErrorException(Message.SOMETHING_WENT_WRONG);
+		}
+
+		for (const order of orders) {
+			// the status in the filter: the webhook and the returning buyer can both ask, only one of them counts
+			const paid: Order = await this.orderModel
+				.findOneAndUpdate(
+					{ _id: order._id, paymentStatus: PaymentStatus.PENDING, orderStatus: OrderStatus.PLACED },
+					{
+						$set: {
+							paymentStatus: PaymentStatus.PAID,
+							paymentIntentId: session.paymentIntentId,
+							orderPaymentCard: session.cardLast4 ? `•••• ${session.cardLast4}` : undefined,
+							paidAt: new Date(),
+						},
+						$push: {
+							orderActivities: { activityStatus: OrderStatus.PLACED, activityText: PAID_TEXT, createdAt: new Date() },
+						},
+					},
+					{ returnDocument: 'after' },
+				)
+				.lean()
+				.exec();
+			if (paid) {
+				await this.announceOrder(paid);
+				continue;
+			}
+
+			// the payment arrived after the order was closed: the money goes straight back
+			const late: Order = await this.orderModel
+				.findOneAndUpdate(
+					{ _id: order._id, paymentStatus: PaymentStatus.FAILED },
+					{ $set: { paymentStatus: PaymentStatus.REFUND_PENDING, paymentIntentId: session.paymentIntentId } },
+					{ returnDocument: 'after' },
+				)
+				.lean()
+				.exec();
+			if (late) await this.refundOrder(late);
+		}
+	}
+
+	/** the card was never charged: stock, coupon and points go back **/
+	private async closeUnpaidGroup(orderGroupCode: string): Promise<void> {
+		const orders = await this.findGroup({
+			orderGroupCode: orderGroupCode,
+			orderStatus: OrderStatus.PLACED,
+			paymentStatus: PaymentStatus.PENDING,
+		});
+		for (const order of orders) {
+			// somebody else may close or pay it at the same moment
+			await this.changeStatus(order, OrderStatus.CANCELLED, NOT_PAID_TEXT).catch(() => null);
+		}
+	}
+
+	/** the order must already be REFUND_PENDING; a refund that fails is tried again by settlePayments **/
+	private async refundOrder(order: T): Promise<boolean> {
+		const ok = await this.paymentService.refund(order.paymentIntentId, order.orderTotal, String(order._id));
+		if (ok) {
+			await this.orderModel
+				.updateOne(
+					{ _id: order._id, paymentStatus: PaymentStatus.REFUND_PENDING },
+					{ paymentStatus: PaymentStatus.REFUNDED },
+				)
+				.exec();
+		}
+		return ok;
 	}
 
 	private stockQuery(line: { productId: ObjectId; itemQuantity: number; itemOptions: T[] }, take: boolean) {
@@ -447,7 +653,7 @@ export class OrderService {
 		const allowed =
 			member.memberType === MemberType.ADMIN ||
 			String(order.memberId) === memberId ||
-			String(order.sellerId) === memberId;
+			(String(order.sellerId) === memberId && !hiddenPaymentStatuses.includes(order.paymentStatus));
 		if (!allowed) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 		return order;
 	}
@@ -457,19 +663,33 @@ export class OrderService {
 		const order = await this.orderModel.findOne({ _id: orderId, memberId: memberId }).lean().exec();
 		if (!order) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 		if (order.orderStatus !== OrderStatus.PLACED) throw new BadRequestException(Message.WRONG_ORDER_STATUS);
+		if (order.paymentStatus === PaymentStatus.PENDING) return await this.cancelWaitingOrder(order as Order);
 
 		return await this.changeStatus(order, OrderStatus.CANCELLED, 'You cancelled this order.');
+	}
+
+	/** one card payment covers the whole checkout, so an unpaid group can only be closed together **/
+	private async cancelWaitingOrder(order: Order): Promise<Order> {
+		if (order.paymentSessionId && !(await this.paymentService.expireSession(order.paymentSessionId))) {
+			await this.settlePaymentSession(order.paymentSessionId);
+			throw new BadRequestException(Message.ALREADY_PAID);
+		}
+		await this.closeUnpaidGroup(order.orderGroupCode);
+		return await this.getOrderById(order._id);
 	}
 
 	/** SELLER **/
 
 	public async getSellerOrders(sellerId: ObjectId, input: OrdersInquiry): Promise<Orders> {
-		const match: T = { sellerId: sellerId };
+		const match: T = { sellerId: sellerId, paymentStatus: { $nin: hiddenPaymentStatuses } };
 		return await this.getOrderList(match, input, true);
 	}
 
 	public async updateOrderBySeller(sellerId: ObjectId, input: OrderUpdate): Promise<Order> {
-		const order = await this.orderModel.findOne({ _id: input._id, sellerId: sellerId }).lean().exec();
+		const order = await this.orderModel
+			.findOne({ _id: input._id, sellerId: sellerId, paymentStatus: { $nin: hiddenPaymentStatuses } })
+			.lean()
+			.exec();
 		if (!order) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 
 		const isNext = nextStatus[order.orderStatus] === input.orderStatus;
@@ -491,16 +711,40 @@ export class OrderService {
 		if (order.orderStatus === OrderStatus.CANCELLED && input.orderStatus && input.orderStatus !== OrderStatus.CANCELLED)
 			throw new BadRequestException(Message.WRONG_ORDER_STATUS);
 
-		if (input.paymentStatus)
-			await this.orderModel.updateOne({ _id: order._id }, { paymentStatus: input.paymentStatus });
+		const isCancel = input.orderStatus === OrderStatus.CANCELLED;
+		if (order.paymentStatus === PaymentStatus.PENDING) {
+			if (!isCancel) throw new BadRequestException(Message.WRONG_ORDER_STATUS);
+			return await this.cancelWaitingOrder(order as Order);
+		}
+
+		let paymentStatus: PaymentStatus = order.paymentStatus;
+		if (input.paymentStatus && input.paymentStatus !== paymentStatus) {
+			paymentStatus = await this.changePaymentStatus(order as Order, input.paymentStatus);
+		}
 		if (input.orderStatus && input.orderStatus !== order.orderStatus)
-			return await this.changeStatus(
-				{ ...order, paymentStatus: input.paymentStatus ?? order.paymentStatus },
-				input.orderStatus,
-				input.activityText,
-			);
+			return await this.changeStatus({ ...order, paymentStatus }, input.orderStatus, input.activityText);
 
 		return await this.getOrderById(order._id);
+	}
+
+	/** an admin can note cash that changed hands and start a card refund, but never declare a card order paid **/
+	private async changePaymentStatus(order: Order, paymentStatus: PaymentStatus): Promise<PaymentStatus> {
+		const isRefund = paymentStatus === PaymentStatus.REFUNDED;
+		const byProvider = order.paymentMethod === PaymentMethod.CARD && !!order.paymentIntentId;
+		const allowed = [PaymentStatus.UNPAID, PaymentStatus.PAID, PaymentStatus.REFUNDED].includes(paymentStatus);
+		if (!allowed || (order.paymentMethod === PaymentMethod.CARD && !isRefund)) {
+			throw new BadRequestException(Message.NOT_ALLOWED_REQUEST);
+		}
+
+		const next = isRefund && byProvider ? PaymentStatus.REFUND_PENDING : paymentStatus;
+		const result = await this.orderModel
+			.updateOne({ _id: order._id, paymentStatus: order.paymentStatus }, { paymentStatus: next })
+			.exec();
+		if (!result.matchedCount) throw new BadRequestException(Message.WRONG_ORDER_STATUS);
+		if (next === PaymentStatus.REFUND_PENDING && !(await this.refundOrder(order))) {
+			throw new BadRequestException(Message.REFUND_FAILED);
+		}
+		return paymentStatus;
 	}
 
 	/** shared **/
@@ -514,7 +758,9 @@ export class OrderService {
 		}
 		if (orderStatus === OrderStatus.CANCELLED) {
 			set.cancelledAt = new Date();
-			if (order.paymentStatus === PaymentStatus.PAID) set.paymentStatus = PaymentStatus.REFUNDED;
+			if (order.paymentStatus === PaymentStatus.PENDING) set.paymentStatus = PaymentStatus.FAILED;
+			// REFUNDED is only written once the money is really on its way
+			if (order.paymentStatus === PaymentStatus.PAID) set.paymentStatus = PaymentStatus.REFUND_PENDING;
 		}
 		const activity = {
 			activityStatus: orderStatus,
@@ -535,12 +781,39 @@ export class OrderService {
 
 		if (orderStatus === OrderStatus.CANCELLED) {
 			for (const item of order.orderItems) await this.giveBackStock(item);
-			await this.publishStocks(order.orderItems.map((ele: T) => ele.productId));
+			const productIds = order.orderItems.map((ele: T) => ele.productId);
+			await this.publishStocks(productIds);
+			await this.alertService.checkProducts(productIds);
+			await this.pointService.settleCancelled(result);
+			await this.releaseGroupCoupon(result);
+			if (set.paymentStatus === PaymentStatus.REFUND_PENDING && result.paymentIntentId) await this.refundOrder(result);
+		}
+		if (orderStatus === OrderStatus.DELIVERED && result.paymentStatus === PaymentStatus.PAID) {
+			await this.pointService.earnPoints(result);
 		}
 
 		const updated = await this.getOrderById(result._id);
-		await this.liveService.publishOrderStatus(updated);
+		if (updated.paymentStatus !== PaymentStatus.FAILED) {
+			await this.liveService.publishOrderStatus(updated);
+			await this.notificationService.createNotification({
+				notificationType: NotificationType.ORDER_STATUS,
+				notificationTitle: updated.orderCode,
+				notificationImage: updated.orderItems[0]?.itemImage,
+				orderStatus: orderStatus,
+				orderId: updated._id,
+				receiverId: updated.memberId,
+			});
+		}
 		return updated;
+	}
+
+	/** the coupon was used once for the whole checkout, so it comes back with the last cancelled order **/
+	private async releaseGroupCoupon(order: T): Promise<void> {
+		if (!order.orderCoupon) return;
+		const active = await this.orderModel
+			.countDocuments({ orderGroupCode: order.orderGroupCode, orderStatus: { $ne: OrderStatus.CANCELLED } })
+			.exec();
+		if (!active) await this.couponService.releaseCoupon(order.orderCoupon);
 	}
 
 	private async getOrderById(orderId: ObjectId): Promise<Order> {

@@ -5,14 +5,13 @@ import {
 	ForgotPasswordInput,
 	LoginInput,
 	MemberAddressInput,
-	MemberCardInput,
 	MemberInput,
 	MembersInquiry,
 	ResetPasswordInput,
 	VerifyEmailInput,
 } from '../../libs/dto/member/member.input';
-import { Member, Members } from '../../libs/dto/member/member';
-import { BadRequestException, UseGuards } from '@nestjs/common';
+import { Member, MemberCard, Members } from '../../libs/dto/member/member';
+import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import { AuthMember } from '../auth/decorators/authMember.decorator';
 import { ObjectId } from 'mongoose';
@@ -20,35 +19,39 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { MemberType } from '../../libs/enums/member.enum';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { MemberUpdate, MemberUpdateByAdmin } from '../../libs/dto/member/member.update';
-import { availableUploadTargets, getSerialForImage, shapeIntoMongoObjectId, validMimeTypes } from '../../libs/config';
+import { shapeIntoMongoObjectId } from '../../libs/config';
+import { checkUploadTarget, saveImage } from '../../libs/upload';
+import { Limit } from '../auth/decorators/limit.decorator';
 import { WithoutGuard } from '../auth/guards/without.guard';
 import GraphQLUpload from 'graphql-upload/GraphQLUpload.js';
 import { FileUpload } from 'graphql-upload/Upload.js';
-import { createWriteStream } from 'fs';
-import { Message } from '../../libs/enums/common.enum';
 
 @Resolver()
 export class MemberResolver {
 	constructor(private readonly memberService: MemberService) {}
 
+	@Limit(5)
 	@Mutation(() => Member)
 	public async signup(@Args('input') input: MemberInput): Promise<Member> {
 		console.log('Mutation: signup');
 		return await this.memberService.signup(input);
 	}
 
+	@Limit(5)
 	@Mutation(() => String)
 	public async forgotPassword(@Args('input') input: ForgotPasswordInput): Promise<string> {
 		console.log('Mutation: forgotPassword');
 		return await this.memberService.forgotPassword(input);
 	}
 
+	@Limit(10)
 	@Mutation(() => Member)
 	public async resetPassword(@Args('input') input: ResetPasswordInput): Promise<Member> {
 		console.log('Mutation: resetPassword');
 		return await this.memberService.resetPassword(input);
 	}
 
+	@Limit(10)
 	@Mutation(() => Member)
 	public async login(@Args('input') input: LoginInput): Promise<Member> {
 		console.log('Mutation: login');
@@ -66,6 +69,7 @@ export class MemberResolver {
 		return await this.memberService.updateMember(memberId, input);
 	}
 
+	@Limit(10)
 	@UseGuards(AuthGuard)
 	@Mutation(() => Member)
 	public async changePassword(
@@ -87,23 +91,23 @@ export class MemberResolver {
 	}
 
 	@UseGuards(AuthGuard)
-	@Mutation(() => Member)
-	public async addMemberCard(
-		@Args('input') input: MemberCardInput,
-		@AuthMember('_id') memberId: ObjectId,
-	): Promise<Member> {
-		console.log('Mutation: addMemberCard');
-		return await this.memberService.addMemberCard(memberId, input);
+	@Query(() => [MemberCard])
+	public async getMyCards(@AuthMember('_id') memberId: ObjectId): Promise<MemberCard[]> {
+		console.log('Query: getMyCards');
+		return await this.memberService.getMyCards(memberId);
 	}
 
 	@UseGuards(AuthGuard)
-	@Mutation(() => Member)
-	public async removeMemberCard(@Args('cardId') input: string, @AuthMember('_id') memberId: ObjectId): Promise<Member> {
+	@Mutation(() => [MemberCard])
+	public async removeMemberCard(
+		@Args('cardId') cardId: string,
+		@AuthMember('_id') memberId: ObjectId,
+	): Promise<MemberCard[]> {
 		console.log('Mutation: removeMemberCard');
-		const cardId = shapeIntoMongoObjectId(input);
 		return await this.memberService.removeMemberCard(memberId, cardId);
 	}
 
+	@Limit(5)
 	@UseGuards(AuthGuard)
 	@Mutation(() => String)
 	public async sendVerifyEmail(@AuthMember('_id') memberId: ObjectId): Promise<string> {
@@ -111,6 +115,7 @@ export class MemberResolver {
 		return await this.memberService.sendVerifyEmail(memberId);
 	}
 
+	@Limit(10)
 	@UseGuards(AuthGuard)
 	@Mutation(() => Member)
 	public async verifyEmail(
@@ -158,73 +163,29 @@ export class MemberResolver {
 
 	// Image Uploader
 
+	@Limit(30)
 	@UseGuards(AuthGuard)
 	@Mutation(() => String)
 	public async imageUploader(
-		@Args({ name: 'file', type: () => GraphQLUpload })
-		{ createReadStream, filename, mimetype }: FileUpload,
+		@Args({ name: 'file', type: () => GraphQLUpload }) file: FileUpload,
 		@Args('target') target: string,
+		@AuthMember('memberType') memberType: MemberType,
 	): Promise<string> {
 		console.log('Mutation: imageUploader');
-
-		if (!availableUploadTargets.includes(target)) throw new BadRequestException(Message.NOT_ALLOWED_TARGET);
-		if (!filename) throw new BadRequestException(Message.UPLOAD_FAILED);
-		const validMime = validMimeTypes.includes(mimetype);
-		if (!validMime) throw new BadRequestException(Message.PROVIDE_ALLOWED_FORMAT);
-
-		const imageName = getSerialForImage(mimetype);
-		const url = `uploads/${target}/${imageName}`;
-		const stream = createReadStream();
-
-		const result = await new Promise((resolve, reject) => {
-			stream
-				.pipe(createWriteStream(url))
-				.on('finish', async () => resolve(true))
-				.on('error', () => reject(false));
-		});
-		if (!result) throw new BadRequestException(Message.UPLOAD_FAILED);
-
-		return url;
+		checkUploadTarget(target, memberType);
+		return await saveImage(file, target);
 	}
 
+	@Limit(30)
 	@UseGuards(AuthGuard)
 	@Mutation(() => [String])
 	public async imagesUploader(
-		@Args('files', { type: () => [GraphQLUpload] })
-		files: Promise<FileUpload>[],
+		@Args('files', { type: () => [GraphQLUpload] }) files: Promise<FileUpload>[],
 		@Args('target') target: string,
+		@AuthMember('memberType') memberType: MemberType,
 	): Promise<string[]> {
 		console.log('Mutation: imagesUploader');
-
-		if (!availableUploadTargets.includes(target)) throw new BadRequestException(Message.NOT_ALLOWED_TARGET);
-
-		const uploadedImages = [];
-		const promisedList = files.map(async (img: Promise<FileUpload>, index: number): Promise<void> => {
-			try {
-				const { mimetype, createReadStream } = await img;
-
-				const validMime = validMimeTypes.includes(mimetype);
-				if (!validMime) throw new BadRequestException(Message.PROVIDE_ALLOWED_FORMAT);
-
-				const imageName = getSerialForImage(mimetype);
-				const url = `uploads/${target}/${imageName}`;
-				const stream = createReadStream();
-
-				const result = await new Promise((resolve, reject) => {
-					stream
-						.pipe(createWriteStream(url))
-						.on('finish', () => resolve(true))
-						.on('error', () => reject(false));
-				});
-				if (!result) throw new BadRequestException(Message.UPLOAD_FAILED);
-
-				uploadedImages[index] = url;
-			} catch (err) {
-				console.log('Error, file missing!');
-			}
-		});
-
-		await Promise.all(promisedList);
-		return uploadedImages;
+		checkUploadTarget(target, memberType);
+		return await Promise.all(files.map(async (file) => await saveImage(await file, target)));
 	}
 }

@@ -51,6 +51,10 @@ MONGO_PROD='$uri'
 SECRET_TOKEN=$(random 32)
 CORS_ORIGINS=https://$WEB
 STALE_ORDER_HOURS=72
+WEB_URL=https://$WEB
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+ANTHROPIC_API_KEY=
 MAIL_HOST=
 MAIL_PORT=587
 MAIL_USER=
@@ -114,9 +118,9 @@ cmd_logins() {
   [[ -f .env.seed ]] || die "run ./clicon.sh env first"
   # shellcheck disable=SC1091
   ( . ./.env.seed
-    echo "admin   admin@clicon.com      $SEED_ADMIN_PASSWORD   (keep this one private)"
-    echo "seller  techstore@clicon.com  $SEED_SELLER_PASSWORD"
-    echo "buyer   kevin@clicon.com      $SEED_BUYER_PASSWORD" )
+    echo "admin   admin@gmail.com           $SEED_ADMIN_PASSWORD   (keep this one private)"
+    echo "seller  northgate@example.com     $SEED_SELLER_PASSWORD"
+    echo "buyer   emma.larsson@example.com  $SEED_BUYER_PASSWORD" )
 }
 
 cmd_cert() {

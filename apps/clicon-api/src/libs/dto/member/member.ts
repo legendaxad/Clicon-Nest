@@ -93,6 +93,13 @@ export class Member {
 	@Field(() => Int)
 	memberFollowings: number;
 
+	/** private: loyalty points **/
+	@Field(() => Int, { nullable: true })
+	memberPoints?: number;
+
+	paymentCustomerId?: string;
+	passwordChangedAt?: Date;
+
 	/** private: only returned to the member themself (getMyProfile, updates) **/
 	@Field(() => OrderAddress, { nullable: true })
 	memberBillingAddress?: OrderAddress;

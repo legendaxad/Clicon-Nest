@@ -1,5 +1,6 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
-import { IsEmail, IsNotEmpty, IsOptional, Length, Max, Min } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsOptional, Length, Max, Min, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
 import { ObjectId } from 'mongoose';
 import { InquiryStatus } from '../../enums/inquiry.enum';
 
@@ -49,6 +50,8 @@ export class AllInquiriesInquiry {
 	limit: number;
 
 	@IsNotEmpty()
+	@ValidateNested()
+	@Type(() => AIISearch)
 	@Field(() => AIISearch)
 	search: AIISearch;
 }

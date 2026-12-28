@@ -1,14 +1,13 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, ObjectId } from 'mongoose';
-import { Member, Members } from '../../libs/dto/member/member';
+import { Member, MemberCard, Members } from '../../libs/dto/member/member';
 import { MeFollowed } from '../../libs/dto/follow/follow';
 import {
 	ChangePasswordInput,
 	ForgotPasswordInput,
 	LoginInput,
 	MemberAddressInput,
-	MemberCardInput,
 	MemberInput,
 	MembersInquiry,
 	ResetPasswordInput,
@@ -19,19 +18,13 @@ import { Direction, Message } from '../../libs/enums/common.enum';
 import { AuthService } from '../auth/auth.service';
 import { MemberUpdate, MemberUpdateByAdmin } from '../../libs/dto/member/member.update';
 import { StatisticModifier, T } from '../../libs/types/common';
-import {
-	escapeRegex,
-	getCardBrand,
-	isCardExpired,
-	isValidCardNumber,
-	MAX_SAVED_CARDS,
-	memberPrivateFields,
-} from '../../libs/config';
+import { escapeRegex, memberPrivateFields } from '../../libs/config';
 import moment from 'moment';
 import { ViewService } from '../view/view.service';
 import { ViewGroup } from '../../libs/enums/view.enum';
 import { CodeService } from '../code/code.service';
 import { MailService } from '../mail/mail.service';
+import { PaymentService } from '../payment/payment.service';
 import { CodeType } from '../../libs/enums/code.enum';
 
 @Injectable()
@@ -43,6 +36,7 @@ export class MemberService {
 		private viewService: ViewService,
 		private codeService: CodeService,
 		private mailService: MailService,
+		private paymentService: PaymentService,
 	) {}
 
 	public async signup(input: MemberInput): Promise<Member> {
@@ -71,14 +65,12 @@ export class MemberService {
 			.select('+memberPassword')
 			.exec();
 
-		if (!response || response.memberStatus === MemberStatus.DELETE) {
-			throw new InternalServerErrorException(Message.NO_MEMBER_EMAIL);
-		} else if (response.memberStatus === MemberStatus.BLOCK) {
-			throw new InternalServerErrorException(Message.BLOCKED_MEMBER);
+		// one answer for a wrong email and a wrong password, so nobody can find out which emails have an account
+		const isMatch = await this.authService.comparePasswords(memberPassword, response?.memberPassword);
+		if (!isMatch || !response || response.memberStatus === MemberStatus.DELETE) {
+			throw new BadRequestException(Message.WRONG_LOGIN);
 		}
-
-		const isMatch = await this.authService.comparePasswords(memberPassword, response.memberPassword);
-		if (!isMatch) throw new InternalServerErrorException(Message.WRONG_PASSWORD);
+		if (response.memberStatus === MemberStatus.BLOCK) throw new BadRequestException(Message.BLOCKED_MEMBER);
 
 		response.accessToken = await this.authService.createToken(response);
 		return response;
@@ -113,9 +105,14 @@ export class MemberService {
 
 		const memberPassword = await this.authService.hashPassword(newPassword);
 		const result: Member = await this.memberModel
-			.findByIdAndUpdate(memberId, { memberPassword: memberPassword }, { returnDocument: 'after' })
+			.findByIdAndUpdate(
+				memberId,
+				{ memberPassword: memberPassword, passwordChangedAt: new Date() },
+				{ returnDocument: 'after' },
+			)
 			.exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
+		this.authService.clearMemberCache(memberId);
 
 		result.accessToken = await this.authService.createToken(result);
 		return result;
@@ -160,11 +157,12 @@ export class MemberService {
 		const result: Member = await this.memberModel
 			.findByIdAndUpdate(
 				member._id,
-				{ memberPassword: memberPassword, memberVerified: true },
+				{ memberPassword: memberPassword, memberVerified: true, passwordChangedAt: new Date() },
 				{ returnDocument: 'after' },
 			)
 			.exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
+		this.authService.clearMemberCache(member._id);
 
 		result.accessToken = await this.authService.createToken(result);
 		return result;
@@ -220,50 +218,50 @@ export class MemberService {
 		return result;
 	}
 
-	public async addMemberCard(memberId: ObjectId, input: MemberCardInput): Promise<Member> {
-		const cardNumber = input.cardNumber.replace(/\s/g, '');
-		if (!isValidCardNumber(cardNumber)) throw new BadRequestException(Message.CARD_INVALID);
-		if (isCardExpired(input.cardExpiry)) throw new BadRequestException(Message.CARD_EXPIRED);
-
-		const card = {
-			cardBrand: getCardBrand(cardNumber),
-			cardLast4: cardNumber.slice(-4),
-			cardName: input.cardName.trim(),
-			cardExpiry: input.cardExpiry,
-		};
-		// the size check is in the filter, so two quick clicks can not pass the limit
-		const result: Member = await this.memberModel
-			.findOneAndUpdate(
-				{
-					_id: memberId,
-					[`memberCards.${MAX_SAVED_CARDS - 1}`]: { $exists: false },
-					memberCards: { $not: { $elemMatch: { cardLast4: card.cardLast4, cardExpiry: card.cardExpiry } } },
-				},
-				{ $push: { memberCards: card } },
-				{ returnDocument: 'after' },
-			)
+	/** new cards live at the payment provider; memberCards only still holds cards saved before that **/
+	public async getMyCards(memberId: ObjectId): Promise<MemberCard[]> {
+		const member: Member = await this.memberModel
+			.findById(memberId)
+			.select('memberCards paymentCustomerId')
 			.lean()
 			.exec();
-		if (!result) throw new BadRequestException(Message.CARD_LIMIT);
-		return result;
+		if (!member) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+
+		const saved =
+			member.paymentCustomerId && this.paymentService.isCardReady()
+				? await this.paymentService.getCards(member.paymentCustomerId)
+				: [];
+		return [...saved, ...(member.memberCards ?? [])];
 	}
 
-	public async removeMemberCard(memberId: ObjectId, cardId: ObjectId): Promise<Member> {
-		const result: Member = await this.memberModel
-			.findOneAndUpdate({ _id: memberId }, { $pull: { memberCards: { _id: cardId } } }, { returnDocument: 'after' })
+	public async removeMemberCard(memberId: ObjectId, cardId: string): Promise<MemberCard[]> {
+		if (/^[0-9a-f]{24}$/.test(cardId)) {
+			await this.memberModel.updateOne({ _id: memberId }, { $pull: { memberCards: { _id: cardId } } }).exec();
+		} else {
+			const member: Member = await this.memberModel.findById(memberId).select('paymentCustomerId').lean().exec();
+			if (!member?.paymentCustomerId) throw new BadRequestException(Message.NO_DATA_FOUND);
+			await this.paymentService.removeCard(member.paymentCustomerId, cardId);
+		}
+		return await this.getMyCards(memberId);
+	}
+
+	/** made the first time a member pays by card, so the provider can remember the card **/
+	public async getPaymentCustomer(memberId: ObjectId): Promise<string> {
+		const member: Member = await this.memberModel
+			.findById(memberId)
+			.select('memberEmail memberFullName paymentCustomerId')
 			.lean()
 			.exec();
-		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
-		return result;
-	}
+		if (!member) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+		if (member.paymentCustomerId) return member.paymentCustomerId;
 
-	/** checkout pays with a saved card: the card must belong to the member and still be valid **/
-	public async getMemberCard(memberId: ObjectId, cardId: ObjectId) {
-		const member: Member = await this.memberModel.findById(memberId).select('memberCards').lean().exec();
-		const card = member?.memberCards?.find((ele) => String(ele._id) === String(cardId));
-		if (!card) throw new BadRequestException(Message.CARD_REQUIRED);
-		if (isCardExpired(card.cardExpiry)) throw new BadRequestException(Message.CARD_EXPIRED);
-		return card;
+		const paymentCustomerId = await this.paymentService.createCustomer(
+			String(memberId),
+			member.memberEmail,
+			member.memberFullName,
+		);
+		await this.memberModel.updateOne({ _id: memberId }, { paymentCustomerId: paymentCustomerId }).exec();
+		return paymentCustomerId;
 	}
 
 	public async getMyProfile(memberId: ObjectId): Promise<Member> {
@@ -357,6 +355,7 @@ export class MemberService {
 			.findOneAndUpdate({ _id: input._id }, input, { returnDocument: 'after' })
 			.exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
+		this.authService.clearMemberCache(input._id);
 
 		return result;
 	}

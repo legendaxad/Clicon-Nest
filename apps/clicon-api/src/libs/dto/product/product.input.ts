@@ -4,6 +4,7 @@ import {
 	ArrayMinSize,
 	IsIn,
 	IsInt,
+	IsMongoId,
 	IsNotEmpty,
 	IsOptional,
 	Length,
@@ -149,16 +150,25 @@ export class PricesRange {
 }
 
 @InputType()
-class PISearch {
+export class PISearch {
 	@IsOptional()
+	@IsMongoId()
 	@Field(() => String, { nullable: true })
 	categoryId?: ObjectId;
 
 	@IsOptional()
+	@IsMongoId()
 	@Field(() => String, { nullable: true })
 	memberId?: ObjectId;
 
+	/** exact products, used by the home page showcase **/
 	@IsOptional()
+	@ArrayMaxSize(20)
+	@Field(() => [String], { nullable: true })
+	skuList?: string[];
+
+	@IsOptional()
+	@ArrayMaxSize(50)
 	@Field(() => [String], { nullable: true })
 	brandList?: string[];
 
@@ -226,6 +236,22 @@ export class ProductsInquiry {
 }
 
 @InputType()
+export class RecommendInquiry {
+	@IsNotEmpty()
+	@Min(1)
+	@Max(20)
+	@Field(() => Int)
+	limit: number;
+
+	/** guests: the products this browser looked at last **/
+	@IsOptional()
+	@ArrayMaxSize(20)
+	@IsMongoId({ each: true })
+	@Field(() => [String], { nullable: true })
+	viewedIds?: string[];
+}
+
+@InputType()
 class SPISearch {
 	@IsOptional()
 	@Field(() => ProductStatus, { nullable: true })
@@ -264,6 +290,8 @@ export class SellerProductsInquiry {
 	direction?: Direction;
 
 	@IsNotEmpty()
+	@ValidateNested()
+	@Type(() => SPISearch)
 	@Field(() => SPISearch)
 	search: SPISearch;
 }
@@ -311,6 +339,8 @@ export class AllProductsInquiry {
 	direction?: Direction;
 
 	@IsNotEmpty()
+	@ValidateNested()
+	@Type(() => ALPISearch)
 	@Field(() => ALPISearch)
 	search: ALPISearch;
 }

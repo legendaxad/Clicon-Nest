@@ -5,6 +5,8 @@ import moment from 'moment';
 import { ProductLabel, ProductStatus } from '../../clicon-api/src/libs/enums/product.enum';
 import { OrderStatus, PaymentStatus } from '../../clicon-api/src/libs/enums/order.enum';
 import { T } from '../../clicon-api/src/libs/types/common';
+import { PointService } from '../../clicon-api/src/components/point/point.service';
+import { CouponService } from '../../clicon-api/src/components/coupon/coupon.service';
 import { RANK_WEIGHTS, STALE_ORDER_HOURS } from './lib/config';
 
 @Injectable()
@@ -12,6 +14,8 @@ export class CliconBatchService {
 	constructor(
 		@InjectModel('Product') private readonly productModel: Model<T>,
 		@InjectModel('Order') private readonly orderModel: Model<T>,
+		private pointService: PointService,
+		private couponService: CouponService,
 	) {}
 
 	/** deals whose countdown is over go back to the normal price **/
@@ -66,11 +70,19 @@ export class CliconBatchService {
 		return result.modifiedCount;
 	}
 
-	/** orders the seller never started packing are cancelled, refunded and their stock goes back **/
+	/**
+	 * orders the seller never started packing are cancelled and their stock, points and coupon go back.
+	 * A card payment becomes REFUND_PENDING: the API sends it back through the payment provider (settlePayments).
+	 * Orders that wait for their payment are not touched, the API closes those too.
+	 **/
 	public async batchStaleOrders(): Promise<number> {
 		const limit = moment().subtract(STALE_ORDER_HOURS, 'hours').toDate();
 		const orders: T[] = await this.orderModel
-			.find({ orderStatus: OrderStatus.PLACED, createdAt: { $lte: limit } })
+			.find({
+				orderStatus: OrderStatus.PLACED,
+				paymentStatus: { $ne: PaymentStatus.PENDING },
+				createdAt: { $lte: limit },
+			})
 			.lean()
 			.exec();
 
@@ -78,28 +90,38 @@ export class CliconBatchService {
 		for (const order of orders) {
 			const set: T = { orderStatus: OrderStatus.CANCELLED, cancelledAt: new Date() };
 			const refunded = order.paymentStatus === PaymentStatus.PAID;
-			if (refunded) set.paymentStatus = PaymentStatus.REFUNDED;
+			if (refunded) set.paymentStatus = PaymentStatus.REFUND_PENDING;
 			const activity = {
 				activityStatus: OrderStatus.CANCELLED,
 				activityText:
 					`Cancelled automatically: the seller did not confirm it within ${STALE_ORDER_HOURS} hours.` +
-					(refunded ? ' Your payment was refunded.' : ''),
+					(refunded ? ' Your payment is on its way back.' : ''),
 				createdAt: new Date(),
 			};
 
 			// the status in the filter keeps a seller click and the batch from both changing the order
 			const result = await this.orderModel
 				.updateOne(
-					{ _id: order._id, orderStatus: OrderStatus.PLACED },
+					{ _id: order._id, orderStatus: OrderStatus.PLACED, paymentStatus: order.paymentStatus },
 					{ $set: set, $push: { orderActivities: activity } },
 				)
 				.exec();
 			if (!result.modifiedCount) continue;
 
 			for (const item of order.orderItems) await this.giveBackStock(item);
+			await this.pointService.settleCancelled(order);
+			await this.releaseGroupCoupon(order);
 			cancelled++;
 		}
 		return cancelled;
+	}
+
+	private async releaseGroupCoupon(order: T): Promise<void> {
+		if (!order.orderCoupon) return;
+		const active = await this.orderModel
+			.countDocuments({ orderGroupCode: order.orderGroupCode, orderStatus: { $ne: OrderStatus.CANCELLED } })
+			.exec();
+		if (!active) await this.couponService.releaseCoupon(order.orderCoupon);
 	}
 
 	private async giveBackStock(item: T): Promise<void> {

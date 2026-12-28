@@ -29,7 +29,7 @@ export class RolesGuard implements CanActivate {
 			if (!bearerToken) throw new BadRequestException(Message.TOKEN_NOT_EXIST);
 
 			const token = bearerToken.split(' ')[1],
-				authMember = await this.authService.verifyToken(token).catch(() => null);
+				authMember = await this.authService.getAuthMember(token);
 			if (!authMember) throw new UnauthorizedException(Message.NOT_AUTHENTICATED);
 
 			const hasRole = () => roles.indexOf(authMember.memberType) > -1,

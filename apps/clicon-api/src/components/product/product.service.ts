@@ -3,12 +3,21 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, ObjectId, PipelineStage } from 'mongoose';
 import moment from 'moment';
 import { v4 as uuidv4 } from 'uuid';
-import { CurrencyRate, Product, Products, SearchSuggestion } from '../../libs/dto/product/product';
+import {
+	CurrencyRate,
+	Product,
+	ProductFacets,
+	Products,
+	RecommendedProducts,
+	SearchSuggestion,
+} from '../../libs/dto/product/product';
 import {
 	AllProductsInquiry,
 	OrdinaryInquiry,
+	PISearch,
 	ProductInput,
 	ProductsInquiry,
+	RecommendInquiry,
 	SellerProductsInquiry,
 } from '../../libs/dto/product/product.input';
 import { ProductUpdate, ProductUpdateByAdmin } from '../../libs/dto/product/product.update';
@@ -32,17 +41,21 @@ import { CategoryService } from '../category/category.service';
 import { ViewService } from '../view/view.service';
 import { LikeService } from '../like/like.service';
 import { LiveService } from '../live/live.service';
+import { AlertService } from '../alert/alert.service';
+import { hiddenPaymentStatuses, OrderStatus } from '../../libs/enums/order.enum';
 import { LikeInput } from '../../libs/dto/like/like.input';
 
 @Injectable()
 export class ProductService {
 	constructor(
 		@InjectModel('Product') private readonly productModel: Model<Product>,
+		@InjectModel('Order') private readonly orderModel: Model<T>,
 		private memberService: MemberService,
 		private categoryService: CategoryService,
 		private viewService: ViewService,
 		private likeService: LikeService,
 		private liveService: LiveService,
+		private alertService: AlertService,
 	) {}
 
 	public async createProduct(input: ProductInput): Promise<Product> {
@@ -101,18 +114,15 @@ export class ProductService {
 	}
 
 	public async getProducts(memberId: ObjectId, input: ProductsInquiry): Promise<Products> {
-		const match: T = { productStatus: ProductStatus.ACTIVE };
-		const priceMatch: T = {};
 		const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC, _id: -1 };
-
-		this.shapeMatchQuery(match, priceMatch, input);
-		console.log('match:', match, priceMatch);
+		const conditions = Object.values(this.shapeConditions(input.search));
+		const match: T = conditions.length ? { $and: conditions } : {};
 
 		const result = await this.productModel
 			.aggregate([
-				{ $match: match },
+				{ $match: { productStatus: ProductStatus.ACTIVE } },
 				{ $addFields: { productFinalPrice: { $ifNull: ['$productSalePrice', '$productPrice'] } } },
-				{ $match: priceMatch },
+				{ $match: match },
 				...this.activeSellerStages(),
 				{ $sort: sort },
 				{
@@ -134,6 +144,175 @@ export class ProductService {
 		if (!result.length) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 
 		return result[0];
+	}
+
+	/** every group is counted without its own filter, so choosing one brand still shows the other brands **/
+	public async getProductFacets(search: PISearch): Promise<ProductFacets> {
+		const conditions = this.shapeConditions(search);
+		const others = (...names: string[]): PipelineStage.Match => {
+			const list = Object.keys(conditions)
+				.filter((ele) => !names.includes(ele))
+				.map((ele) => conditions[ele]);
+			return { $match: list.length ? { $and: list } : {} };
+		};
+		const countBy = (field: string): PipelineStage.FacetPipelineStage[] => [
+			{ $group: { _id: field, count: { $sum: 1 } } },
+			{ $sort: { count: -1, _id: 1 } },
+			{ $limit: 60 },
+			{ $project: { _id: 0, key: '$_id', count: 1 } },
+		];
+		const ratings = [4, 3, 2, 1];
+
+		const result: T[] = await this.productModel
+			.aggregate([
+				{ $match: { productStatus: ProductStatus.ACTIVE } },
+				{ $addFields: { productFinalPrice: { $ifNull: ['$productSalePrice', '$productPrice'] } } },
+				...this.activeSellerStages(),
+				{
+					$facet: {
+						categories: [
+							others('category'),
+							{ $group: { _id: '$productCategoryId', count: { $sum: 1 } } },
+							{ $lookup: { from: 'categories', localField: '_id', foreignField: '_id', as: 'category' } },
+							{ $unwind: '$category' },
+							{ $sort: { 'category.categoryOrder': 1 } },
+							{ $project: { _id: 0, key: { $toString: '$_id' }, name: '$category.categoryName', count: 1 } },
+						],
+						brands: [others('brand'), ...countBy('$productBrand')],
+						tags: [others('tag'), { $unwind: '$productTags' }, ...countBy('$productTags')],
+						ratings: [
+							others('rating'),
+							{
+								$group: {
+									_id: null,
+									...Object.fromEntries(
+										ratings.map((ele) => [`r${ele}`, { $sum: { $cond: [{ $gte: ['$productRating', ele] }, 1, 0] } }]),
+									),
+								},
+							},
+						],
+						prices: [
+							others('price'),
+							{ $group: { _id: null, min: { $min: '$productFinalPrice' }, max: { $max: '$productFinalPrice' } } },
+						],
+						inStock: [others('stock'), { $match: { productStock: { $gt: 0 } } }, { $count: 'total' }],
+						onSale: [others('sale'), { $match: { productSalePrice: { $ne: null } } }, { $count: 'total' }],
+					},
+				},
+			])
+			.exec();
+		const facets = result[0];
+
+		return {
+			categories: facets.categories,
+			brands: facets.brands,
+			tags: facets.tags,
+			ratings: ratings.map((ele) => ({ key: String(ele), count: facets.ratings[0]?.[`r${ele}`] ?? 0 })),
+			minPrice: facets.prices[0]?.min ?? 0,
+			maxPrice: facets.prices[0]?.max ?? 0,
+			inStock: facets.inStock[0]?.total ?? 0,
+			onSale: facets.onSale[0]?.total ?? 0,
+		};
+	}
+
+	/** products of the categories and brands this visitor looked at, liked or bought **/
+	public async getRecommendedProducts(
+		memberId: ObjectId | null,
+		input: RecommendInquiry,
+	): Promise<RecommendedProducts> {
+		const seen: T[] = memberId
+			? await this.getMemberInterests(memberId)
+			: (input.viewedIds ?? []).map((id) => ({ productId: id, weight: 1 }));
+
+		const weights = new Map<string, number>();
+		seen.forEach((ele) => {
+			const id = String(ele.productId);
+			weights.set(id, (weights.get(id) ?? 0) + ele.weight);
+		});
+		const seenIds = [...weights.keys()].map((id) => shapeIntoMongoObjectId(id));
+		const known: Product[] = seenIds.length
+			? await this.productModel
+					.find({ _id: { $in: seenIds } }, 'productCategoryId productBrand')
+					.lean()
+					.exec()
+			: [];
+
+		const scores = (field: 'productCategoryId' | 'productBrand') => {
+			const map = new Map<string, { key: any; score: number }>();
+			known.forEach((ele) => {
+				const key = String(ele[field]);
+				const score = (map.get(key)?.score ?? 0) + weights.get(String(ele._id));
+				map.set(key, { key: ele[field], score });
+			});
+			return [...map.values()].sort((a, b) => b.score - a.score).slice(0, 6);
+		};
+		const branches = (field: 'productCategoryId' | 'productBrand', factor: number) => {
+			const list = scores(field).map((ele) => ({
+				case: { $eq: [`$${field}`, ele.key] },
+				then: ele.score * factor,
+			}));
+			return list.length ? { $switch: { branches: list, default: 0 } } : 0;
+		};
+
+		const list: Product[] = await this.productModel
+			.aggregate([
+				{ $match: { productStatus: ProductStatus.ACTIVE, productStock: { $gt: 0 }, _id: { $nin: seenIds } } },
+				...this.activeSellerStages(),
+				{ $addFields: { interest: { $add: [branches('productCategoryId', 2), branches('productBrand', 1)] } } },
+				{ $sort: { interest: -1, productRank: -1, _id: -1 } },
+				{ $limit: input.limit },
+				...this.cardStages(memberId),
+			])
+			.exec();
+		return { list, personal: known.length > 0 };
+	}
+
+	private async getMemberInterests(memberId: ObjectId): Promise<T[]> {
+		const [views, likes, orders] = await Promise.all([
+			this.viewService.getRecentRefIds(memberId, ViewGroup.PRODUCT, 30),
+			this.likeService.getRecentRefIds(memberId, LikeGroup.PRODUCT, 30),
+			this.orderModel
+				.find({ memberId: memberId, orderStatus: { $ne: OrderStatus.CANCELLED } }, 'orderItems.productId')
+				.sort({ createdAt: -1 })
+				.limit(20)
+				.lean()
+				.exec(),
+		]);
+		return [
+			...views.map((id) => ({ productId: id, weight: 1 })),
+			...likes.map((id) => ({ productId: id, weight: 2 })),
+			...orders.flatMap((order) => order.orderItems.map((ele: T) => ({ productId: ele.productId, weight: 2 }))),
+		];
+	}
+
+	/** what other buyers really had in the same checkout; empty when nobody did **/
+	public async getBoughtTogether(memberId: ObjectId, productId: ObjectId): Promise<Product[]> {
+		const counted: T = {
+			orderStatus: { $ne: OrderStatus.CANCELLED },
+			paymentStatus: { $nin: hiddenPaymentStatuses },
+		};
+		const groupCodes = await this.orderModel
+			.distinct('orderGroupCode', { ...counted, 'orderItems.productId': productId })
+			.exec();
+		if (!groupCodes.length) return [];
+
+		return await this.orderModel
+			.aggregate([
+				{ $match: { ...counted, orderGroupCode: { $in: groupCodes } } },
+				{ $unwind: '$orderItems' },
+				{ $match: { 'orderItems.productId': { $ne: productId } } },
+				{ $group: { _id: '$orderItems.productId', times: { $sum: 1 } } },
+				{ $sort: { times: -1, _id: 1 } },
+				{ $limit: 12 },
+				{ $lookup: { from: 'products', localField: '_id', foreignField: '_id', as: 'product' } },
+				{ $unwind: '$product' },
+				{ $replaceRoot: { newRoot: '$product' } },
+				{ $match: { productStatus: ProductStatus.ACTIVE, productStock: { $gt: 0 } } },
+				...this.activeSellerStages(),
+				{ $limit: 3 },
+				...this.cardStages(memberId),
+			])
+			.exec();
 	}
 
 	public async getProductsByIds(memberId: ObjectId, input: string[]): Promise<Product[]> {
@@ -322,6 +501,9 @@ export class ProductService {
 				productOptions: result.productOptions,
 			});
 		}
+		if (input.productStock !== undefined || input.productPrice !== undefined || input.productSalePrice !== undefined) {
+			await this.alertService.checkProducts([result._id]);
+		}
 
 		return result;
 	}
@@ -413,6 +595,17 @@ export class ProductService {
 		if (salePrice && salePrice >= price) throw new BadRequestException(Message.SALE_PRICE_TOO_HIGH);
 	}
 
+	/** what a product card needs besides the product itself **/
+	private cardStages(memberId: ObjectId | null): any[] {
+		return [
+			lookupAuthMemberLiked(memberId),
+			lookupMember,
+			{ $unwind: '$memberData' },
+			lookupCategory,
+			{ $unwind: { path: '$categoryData', preserveNullAndEmptyArrays: true } },
+		];
+	}
+
 	/** hides products of sellers that are blocked or not approved anymore **/
 	private activeSellerStages(): PipelineStage[] {
 		return [
@@ -430,23 +623,44 @@ export class ProductService {
 		];
 	}
 
-	private shapeMatchQuery(match: T, priceMatch: T, input: ProductsInquiry): void {
-		const { categoryId, memberId, brandList, tagList, labelList, pricesRange, minRating, onSale, inStock, text } =
-			input.search;
+	/** one condition per filter group, so the filter counts can leave their own group out **/
+	private shapeConditions(search: PISearch): T {
+		const {
+			categoryId,
+			memberId,
+			brandList,
+			tagList,
+			labelList,
+			pricesRange,
+			minRating,
+			onSale,
+			inStock,
+			text,
+			skuList,
+		} = search;
+		const conditions: T = {};
 
-		if (categoryId) match.productCategoryId = shapeIntoMongoObjectId(categoryId);
-		if (memberId) match.memberId = shapeIntoMongoObjectId(memberId);
-		if (brandList?.length) match.productBrand = { $in: brandList };
-		if (tagList?.length) match.productTags = { $in: tagList };
-		if (labelList?.length) match.productLabel = { $in: labelList };
-		if (minRating) match.productRating = { $gte: minRating };
-		if (onSale) match.productSalePrice = { $ne: null };
-		if (inStock) match.productStock = { $gt: 0 };
-		if (text) {
-			const regex = new RegExp(escapeRegex(text), 'i');
-			match.$or = [{ productTitle: regex }, { productBrand: regex }, { productTags: regex }];
-		}
+		if (categoryId) conditions.category = { productCategoryId: shapeIntoMongoObjectId(categoryId) };
+		if (memberId) conditions.member = { memberId: shapeIntoMongoObjectId(memberId) };
+		if (skuList?.length) conditions.sku = { productSku: { $in: skuList } };
+		if (brandList?.length) conditions.brand = { productBrand: { $in: brandList } };
+		if (tagList?.length) conditions.tag = { productTags: { $in: tagList } };
+		if (labelList?.length) conditions.label = { productLabel: { $in: labelList } };
+		if (minRating) conditions.rating = { productRating: { $gte: minRating } };
+		if (onSale) conditions.sale = { productSalePrice: { $ne: null } };
+		if (inStock) conditions.stock = { productStock: { $gt: 0 } };
+		if (pricesRange) conditions.price = { productFinalPrice: { $gte: pricesRange.start, $lte: pricesRange.end } };
+		if (text?.trim()) conditions.text = { $and: this.shapeTextMatch(text) };
+		return conditions;
+	}
 
-		if (pricesRange) priceMatch.productFinalPrice = { $gte: pricesRange.start, $lte: pricesRange.end };
+	/** "samsung phones" finds every product that has both words somewhere, "phones" also finds "phone" **/
+	private shapeTextMatch(text: string): T[] {
+		const words = text.trim().split(/\s+/).slice(0, 8);
+		return words.map((word) => {
+			const root = word.length > 3 && /[^s]s$/i.test(word) ? word.slice(0, -1) : word;
+			const regex = new RegExp(escapeRegex(root), 'i');
+			return { $or: [{ productTitle: regex }, { productBrand: regex }, { productTags: regex }] };
+		});
 	}
 }

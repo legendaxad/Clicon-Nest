@@ -11,9 +11,7 @@ describe('RolesGuard', () => {
 		new RolesGuard(
 			{ get: () => [MemberType.ADMIN] } as any,
 			{
-				verifyToken: memberType
-					? jest.fn().mockResolvedValue({ memberType })
-					: jest.fn().mockRejectedValue(new Error()),
+				getAuthMember: jest.fn().mockResolvedValue(memberType ? { memberType } : null),
 			} as any,
 		);
 

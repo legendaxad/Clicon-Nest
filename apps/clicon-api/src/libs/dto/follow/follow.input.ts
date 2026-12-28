@@ -1,5 +1,6 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
-import { IsIn, IsNotEmpty, IsOptional, Length, Max, Min } from 'class-validator';
+import { IsIn, IsNotEmpty, IsOptional, Length, Max, Min, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
 import { Direction } from '../../enums/common.enum';
 import { availableFollowSorts } from '../../config';
 
@@ -34,6 +35,8 @@ export class FollowInquiry {
 	direction?: Direction;
 
 	@IsOptional()
+	@ValidateNested()
+	@Type(() => FISearch)
 	@Field(() => FISearch, { nullable: true })
 	search?: FISearch;
 }

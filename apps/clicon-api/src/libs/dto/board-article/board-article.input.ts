@@ -1,5 +1,6 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
-import { ArrayMaxSize, IsIn, IsNotEmpty, IsOptional, Length, Max, Min } from 'class-validator';
+import { ArrayMaxSize, IsIn, IsNotEmpty, IsOptional, Length, Max, Min, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
 import { ObjectId } from 'mongoose';
 import { BoardArticleCategory, BoardArticleStatus } from '../../enums/board-article.enum';
 import { Direction } from '../../enums/common.enum';
@@ -78,6 +79,8 @@ export class BoardArticlesInquiry {
 	direction?: Direction;
 
 	@IsNotEmpty()
+	@ValidateNested()
+	@Type(() => BAISearch)
 	@Field(() => BAISearch)
 	search: BAISearch;
 }
@@ -116,6 +119,8 @@ export class AllBoardArticlesInquiry {
 	direction?: Direction;
 
 	@IsNotEmpty()
+	@ValidateNested()
+	@Type(() => ABAISearch)
 	@Field(() => ABAISearch)
 	search: ABAISearch;
 }

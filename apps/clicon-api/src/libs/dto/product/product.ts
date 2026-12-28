@@ -136,6 +136,57 @@ export class Products {
 	metaCounter: TotalCounter[];
 }
 
+/** how many products are behind every filter choice, counted with the other filters switched on **/
+@ObjectType()
+export class FacetCount {
+	@Field(() => String)
+	key: string;
+
+	@Field(() => String, { nullable: true })
+	name?: string;
+
+	@Field(() => Int)
+	count: number;
+}
+
+@ObjectType()
+export class ProductFacets {
+	@Field(() => [FacetCount])
+	categories: FacetCount[];
+
+	@Field(() => [FacetCount])
+	brands: FacetCount[];
+
+	@Field(() => [FacetCount])
+	tags: FacetCount[];
+
+	/** key 4 = "4 stars and up" **/
+	@Field(() => [FacetCount])
+	ratings: FacetCount[];
+
+	@Field(() => Float)
+	minPrice: number;
+
+	@Field(() => Float)
+	maxPrice: number;
+
+	@Field(() => Int)
+	inStock: number;
+
+	@Field(() => Int)
+	onSale: number;
+}
+
+@ObjectType()
+export class RecommendedProducts {
+	@Field(() => [Product])
+	list: Product[];
+
+	/** false: nothing is known about this visitor yet, so these are simply the most popular products **/
+	@Field(() => Boolean)
+	personal: boolean;
+}
+
 @ObjectType()
 export class SearchSuggestion {
 	@Field(() => String)

@@ -7,6 +7,7 @@ import { T } from '../../libs/types/common';
 import { OrdinaryInquiry } from '../../libs/dto/product/product.input';
 import { Products } from '../../libs/dto/product/product';
 import { ViewGroup } from '../../libs/enums/view.enum';
+import { ProductStatus } from '../../libs/enums/product.enum';
 import { lookupVisit } from '../../libs/config';
 
 @Injectable()
@@ -32,6 +33,16 @@ export class ViewService {
 		return await this.viewModel.findOne(search).exec();
 	}
 
+	public async getRecentRefIds(memberId: ObjectId, viewGroup: ViewGroup, limit: number): Promise<ObjectId[]> {
+		const list = await this.viewModel
+			.find({ memberId: memberId, viewGroup: viewGroup }, 'viewRefId')
+			.sort({ updatedAt: -1 })
+			.limit(limit)
+			.lean()
+			.exec();
+		return list.map((ele) => ele.viewRefId);
+	}
+
 	public async getVisitedProducts(memberId: ObjectId, input: OrdinaryInquiry): Promise<Products> {
 		const { page, limit } = input;
 		const match: T = { viewGroup: ViewGroup.PRODUCT, memberId: memberId };
@@ -49,6 +60,7 @@ export class ViewService {
 					},
 				},
 				{ $unwind: '$visitedProduct' },
+				{ $match: { 'visitedProduct.productStatus': ProductStatus.ACTIVE } },
 				{
 					$facet: {
 						list: [

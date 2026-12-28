@@ -7,16 +7,25 @@ import { ApolloDriver } from '@nestjs/apollo';
 import { AppResolver } from './app.resolvers';
 import { ComponentsModule } from './components/components.module';
 import { DatabaseModule } from './database/database.module';
+import { ScheduleModule } from '@nestjs/schedule';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { T } from './libs/types/common';
+import { MAX_QUERY_DEPTH } from './libs/config';
+import { depthLimit } from './libs/depth-limit';
 
 @Module({
 	imports: [
 		ConfigModule.forRoot({ isGlobal: true }),
+		/** the default is only a base: operations set their own limit with @Limit() **/
+		ThrottlerModule.forRoot([{ limit: 60, ttl: 60000 }]),
+		/** only the payment check of OrderService; the nightly jobs are in clicon-batch **/
+		ScheduleModule.forRoot(),
 		GraphQLModule.forRoot({
 			driver: ApolloDriver,
 			playground: process.env.NODE_ENV !== 'production',
 			uploads: false,
 			autoSchemaFile: true,
+			validationRules: [depthLimit(MAX_QUERY_DEPTH)],
 			/** live order status, stock and activity (graphql-ws, same /graphql path) **/
 			subscriptions: {
 				'graphql-ws': true,

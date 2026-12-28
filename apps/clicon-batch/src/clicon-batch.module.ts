@@ -5,6 +5,11 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { DatabaseModule } from '../../clicon-api/src/database/database.module';
 import ProductSchema from '../../clicon-api/src/schemas/Product.model';
 import OrderSchema from '../../clicon-api/src/schemas/Order.model';
+import MemberSchema from '../../clicon-api/src/schemas/Member.model';
+import CouponSchema from '../../clicon-api/src/schemas/Coupon.model';
+import PointHistorySchema from '../../clicon-api/src/schemas/PointHistory.model';
+import { PointService } from '../../clicon-api/src/components/point/point.service';
+import { CouponService } from '../../clicon-api/src/components/coupon/coupon.service';
 import { CliconBatchController } from './clicon-batch.controller';
 import { CliconBatchService } from './clicon-batch.service';
 
@@ -16,9 +21,12 @@ import { CliconBatchService } from './clicon-batch.service';
 		MongooseModule.forFeature([
 			{ name: 'Product', schema: ProductSchema },
 			{ name: 'Order', schema: OrderSchema },
+			{ name: 'Member', schema: MemberSchema },
+			{ name: 'Coupon', schema: CouponSchema },
+			{ name: 'PointHistory', schema: PointHistorySchema },
 		]),
 	],
 	controllers: [CliconBatchController],
-	providers: [CliconBatchService],
+	providers: [CliconBatchService, PointService, CouponService],
 })
 export class CliconBatchModule {}

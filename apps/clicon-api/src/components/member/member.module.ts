@@ -8,6 +8,7 @@ import { AuthModule } from '../auth/auth.module';
 import { ViewModule } from '../view/view.module';
 import { CodeModule } from '../code/code.module';
 import { MailModule } from '../mail/mail.module';
+import { PaymentModule } from '../payment/payment.module';
 
 @Module({
 	imports: [
@@ -19,6 +20,7 @@ import { MailModule } from '../mail/mail.module';
 		ViewModule,
 		CodeModule,
 		MailModule,
+		PaymentModule,
 	],
 
 	providers: [MemberResolver, MemberService],

@@ -15,6 +15,12 @@ import { CommentModule } from './comment/comment.module';
 import { InquiryModule } from './inquiry/inquiry.module';
 import { StatisticModule } from './statistic/statistic.module';
 import { FollowModule } from './follow/follow.module';
+import { PaymentModule } from './payment/payment.module';
+import { PointModule } from './point/point.module';
+import { NotificationModule } from './notification/notification.module';
+import { AlertModule } from './alert/alert.module';
+import { BrandModule } from './brand/brand.module';
+import { AssistantModule } from './assistant/assistant.module';
 
 @Module({
 	imports: [
@@ -34,6 +40,12 @@ import { FollowModule } from './follow/follow.module';
 		InquiryModule,
 		StatisticModule,
 		FollowModule,
+		AssistantModule,
+		BrandModule,
+		AlertModule,
+		NotificationModule,
+		PointModule,
+		PaymentModule,
 	],
 })
 export class ComponentsModule {}

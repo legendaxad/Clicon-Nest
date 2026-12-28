@@ -1,6 +1,6 @@
 import { Field, Float, Int, ObjectType } from '@nestjs/graphql';
 import { ObjectId } from 'mongoose';
-import { OrderStatus, PaymentMethod, PaymentStatus } from '../../enums/order.enum';
+import { OrderStatus, PaymentMethod, PaymentStatus, ShippingMethod } from '../../enums/order.enum';
 import { Member, TotalCounter } from '../member/member';
 
 @ObjectType()
@@ -104,6 +104,13 @@ export class Order {
 	@Field(() => String, { nullable: true })
 	orderPaymentCard?: string;
 
+	@Field(() => Date, { nullable: true })
+	paidAt?: Date;
+
+	/** ids at the payment provider: only used on the server **/
+	paymentSessionId?: string;
+	paymentIntentId?: string;
+
 	@Field(() => [OrderItem])
 	orderItems: OrderItem[];
 
@@ -115,6 +122,15 @@ export class Order {
 
 	@Field(() => Float)
 	orderShipping: number;
+
+	@Field(() => ShippingMethod, { nullable: true })
+	shippingMethod?: ShippingMethod;
+
+	@Field(() => Int, { nullable: true })
+	orderPoints?: number;
+
+	@Field(() => Float, { nullable: true })
+	orderPointsDiscount?: number;
 
 	@Field(() => Float)
 	orderTotal: number;
@@ -182,6 +198,10 @@ export class OrderGroup {
 	@Field(() => [Order])
 	orders: Order[];
 
+	/** where the buyer pays by card; only while the payment is open **/
+	@Field(() => String, { nullable: true })
+	paymentUrl?: string;
+
 	@Field(() => Date)
 	createdAt: Date;
 }
@@ -228,6 +248,24 @@ export class CartLine {
 }
 
 @ObjectType()
+export class ShippingOption {
+	@Field(() => ShippingMethod)
+	shippingMethod: ShippingMethod;
+
+	@Field(() => Float)
+	shippingFee: number;
+
+	@Field(() => Float, { nullable: true })
+	shippingFreeFrom?: number;
+
+	@Field(() => Int)
+	shippingDays: number;
+
+	@Field(() => Date)
+	expectedAt: Date;
+}
+
+@ObjectType()
 export class CartSummary {
 	@Field(() => [CartLine])
 	lines: CartLine[];
@@ -240,6 +278,22 @@ export class CartSummary {
 
 	@Field(() => Float)
 	shipping: number;
+
+	@Field(() => ShippingMethod)
+	shippingMethod: ShippingMethod;
+
+	@Field(() => [ShippingOption])
+	shippingOptions: ShippingOption[];
+
+	/** the most this buyer could use here, 0 for guests **/
+	@Field(() => Int)
+	pointsUsable: number;
+
+	@Field(() => Int)
+	pointsUsed: number;
+
+	@Field(() => Float)
+	pointsDiscount: number;
 
 	@Field(() => Float)
 	total: number;

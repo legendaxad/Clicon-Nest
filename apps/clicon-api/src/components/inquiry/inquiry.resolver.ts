@@ -10,11 +10,13 @@ import { MemberType } from '../../libs/enums/member.enum';
 import { shapeIntoMongoObjectId } from '../../libs/config';
 import { Inquiries, Inquiry } from '../../libs/dto/inquiry/inquiry';
 import { AllInquiriesInquiry, InquiryInput, InquiryUpdateByAdmin } from '../../libs/dto/inquiry/inquiry.input';
+import { Limit } from '../auth/decorators/limit.decorator';
 
 @Resolver()
 export class InquiryResolver {
 	constructor(private readonly inquiryService: InquiryService) {}
 
+	@Limit(5)
 	@UseGuards(WithoutGuard)
 	@Mutation(() => Inquiry)
 	public async createInquiry(

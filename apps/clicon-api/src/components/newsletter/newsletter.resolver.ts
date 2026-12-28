@@ -10,11 +10,13 @@ import { MemberType } from '../../libs/enums/member.enum';
 import { NewsletterInput } from '../../libs/dto/newsletter/newsletter.input';
 import { WithoutGuard } from '../auth/guards/without.guard';
 import { AuthMember } from '../auth/decorators/authMember.decorator';
+import { Limit } from '../auth/decorators/limit.decorator';
 
 @Resolver()
 export class NewsletterResolver {
 	constructor(private readonly newsletterService: NewsletterService) {}
 
+	@Limit(5)
 	@UseGuards(WithoutGuard)
 	@Mutation(() => Newsletter)
 	public async subscribeNewsletter(
