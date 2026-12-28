@@ -1,6 +1,7 @@
 import { ObjectId } from 'bson';
 import { v4 as uuidv4 } from 'uuid';
-import { CardBrand } from './enums/member.enum';
+import { CardBrand, MemberType } from './enums/member.enum';
+import { ShippingMethod } from './enums/order.enum';
 
 export const availableMemberSorts = ['createdAt', 'updatedAt', 'memberOrders', 'memberReviews', 'memberSales'];
 
@@ -13,8 +14,22 @@ export const escapeRegex = (text: string): string => {
 	return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 };
 
-/** IMAGE UPLOADER **/
-export const availableUploadTargets = ['member', 'store', 'product', 'category', 'article'];
+/** AUTH: how long a guard may trust the role and status it read from the database **/
+export const MEMBER_CACHE_SECONDS = 15;
+
+/** GRAPHQL: the deepest query the website sends is 6 levels **/
+export const MAX_QUERY_DEPTH = 10;
+
+/** IMAGE UPLOADER: who may upload to each folder **/
+export const uploadTargetRoles: Record<string, MemberType[]> = {
+	member: [MemberType.USER, MemberType.SELLER, MemberType.ADMIN],
+	store: [MemberType.SELLER, MemberType.ADMIN],
+	product: [MemberType.SELLER, MemberType.ADMIN],
+	category: [MemberType.ADMIN],
+	article: [MemberType.ADMIN],
+	brand: [MemberType.ADMIN],
+};
+export const availableUploadTargets = Object.keys(uploadTargetRoles);
 export const validMimeTypes = ['image/png', 'image/jpg', 'image/jpeg', 'image/webp'];
 /** the extension comes from the checked mime type, so "page.html" sent as an image is never served as a page **/
 export const getSerialForImage = (mimetype: string) => {
@@ -60,10 +75,27 @@ export const makeSlug = (text: string): string => {
 /** ORDER **/
 export const availableOrderSorts = ['createdAt', 'updatedAt', 'orderTotal'];
 
-export const SHIPPING_FREE_FROM = 100; // USD, the Figma cart shows "Free"
-export const SHIPPING_FEE = 10;
-export const DELIVERY_DAYS = 5;
-export const DECLINED_TEST_CARD = '4000000000000002';
+/** shippingFreeFrom: from this amount (USD, after the coupon) the shipping is free **/
+export const shippingMethods = [
+	{ shippingMethod: ShippingMethod.STANDARD, shippingFee: 10, shippingFreeFrom: 100, shippingDays: 5 },
+	{ shippingMethod: ShippingMethod.EXPRESS, shippingFee: 25, shippingFreeFrom: null, shippingDays: 2 },
+];
+
+/** PAYMENT **/
+export const PAYMENT_CURRENCY = 'usd';
+export const PAYMENT_SESSION_MINUTES = 31; // the provider needs at least 30
+
+/** LOYALTY POINTS: 1 point per dollar of a delivered order, 100 points are worth $1 **/
+export const POINTS_PER_DOLLAR_SPENT = 1;
+export const POINTS_FOR_ONE_DOLLAR = 100;
+export const POINTS_MAX_SHARE = 0.5; // points pay at most half of the products
+
+/** ASSISTANT: answers per day for the whole store (ASSISTANT_DAILY_LIMIT in .env changes it) **/
+export const ASSISTANT_DAILY_LIMIT = 500;
+export const ASSISTANT_MAX_STEPS = 6;
+
+/** ALERTS **/
+export const MAX_ALERTS = 50;
 
 /** 8 digits like the Figma Track Order (#96459761) **/
 export const makeOrderCode = (): string => {
@@ -72,29 +104,18 @@ export const makeOrderCode = (): string => {
 
 export const roundMoney = (value: number): number => Math.round(value * 100) / 100;
 
-/** Luhn check for the simulated card form **/
-export const isValidCardNumber = (value: string): boolean => {
-	const digits = value.replace(/\s/g, '');
-	if (!/^[0-9]{13,19}$/.test(digits)) return false;
-	let sum = 0;
-	for (let i = 0; i < digits.length; i++) {
-		let digit = Number(digits[digits.length - 1 - i]);
-		if (i % 2 === 1) {
-			digit *= 2;
-			if (digit > 9) digit -= 9;
-		}
-		sum += digit;
-	}
-	return sum % 10 === 0;
-};
-
 /** AGGREGATION **/
-/** never sent to other members: password, saved addresses and cards **/
+/** never sent to other members: password, email, phone, saved addresses and cards **/
 export const memberPrivateFields = {
 	memberPassword: 0,
+	passwordChangedAt: 0,
+	memberEmail: 0,
+	memberPhone: 0,
 	memberBillingAddress: 0,
 	memberShippingAddress: 0,
 	memberCards: 0,
+	memberPoints: 0,
+	paymentCustomerId: 0,
 };
 
 /** what a seller sees about a buyer who follows the store: no email, phone or addresses **/
@@ -203,22 +224,9 @@ export const CODE_MAX_ATTEMPTS = 5;
 export const CODE_RESEND_SECONDS = 60;
 export const NEWSLETTER_COUPON = 'WELCOME5';
 
-/** Saved cards **/
-export const MAX_SAVED_CARDS = 5;
-
-export const getCardBrand = (cardNumber: string): CardBrand => {
-	const digits = cardNumber.replace(/\s/g, '');
-	if (/^4/.test(digits)) return CardBrand.VISA;
-	if (/^(5[1-5]|2[2-7])/.test(digits)) return CardBrand.MASTERCARD;
-	if (/^3[47]/.test(digits)) return CardBrand.AMEX;
-	return CardBrand.OTHER;
-};
-
-/** card expiry "MM/YY" is still valid until the end of that month **/
-export const isCardExpired = (cardExpiry: string): boolean => {
-	const [month, year] = cardExpiry.split('/').map((ele) => Number(ele));
-	const end = new Date(2000 + year, month, 1);
-	return end.getTime() <= Date.now();
+/** Saved cards live at the payment provider, this turns its brand name into ours **/
+export const getCardBrand = (brand: string): CardBrand => {
+	return Object.values(CardBrand).find((ele) => ele === brand.toUpperCase()) ?? CardBrand.OTHER;
 };
 
 /** Reviews **/

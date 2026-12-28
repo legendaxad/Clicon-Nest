@@ -64,6 +64,11 @@ const MemberSchema = new Schema(
 			required: true,
 		},
 
+		/** tokens made before this moment stop working **/
+		passwordChangedAt: {
+			type: Date,
+		},
+
 		memberFullName: {
 			type: String,
 			required: true,
@@ -140,6 +145,17 @@ const MemberSchema = new Schema(
 		memberFollowings: {
 			type: Number,
 			default: 0,
+		},
+
+		/** loyalty points, every change is written to pointHistories **/
+		memberPoints: {
+			type: Number,
+			default: 0,
+		},
+
+		/** customer id at the payment provider, holds the saved cards **/
+		paymentCustomerId: {
+			type: String,
 		},
 
 		memberBillingAddress: {

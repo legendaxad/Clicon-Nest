@@ -1,5 +1,5 @@
 import { Schema } from 'mongoose';
-import { OrderStatus, PaymentMethod, PaymentStatus } from '../libs/enums/order.enum';
+import { OrderStatus, PaymentMethod, PaymentStatus, ShippingMethod } from '../libs/enums/order.enum';
 
 const OrderItemSchema = new Schema(
 	{
@@ -101,6 +101,20 @@ const OrderSchema = new Schema(
 			default: PaymentStatus.UNPAID,
 		},
 
+		/** the payment provider's own ids, never sent to the browser **/
+		paymentSessionId: {
+			type: String,
+			index: { sparse: true },
+		},
+
+		paymentIntentId: {
+			type: String,
+		},
+
+		paidAt: {
+			type: Date,
+		},
+
 		orderPaymentCard: {
 			type: String, // only the last 4 digits, the card itself is never stored
 		},
@@ -121,6 +135,23 @@ const OrderSchema = new Schema(
 		},
 
 		orderShipping: {
+			type: Number,
+			default: 0,
+		},
+
+		shippingMethod: {
+			type: String,
+			enum: ShippingMethod,
+			default: ShippingMethod.STANDARD,
+		},
+
+		/** loyalty points spent on this order and what they were worth **/
+		orderPoints: {
+			type: Number,
+			default: 0,
+		},
+
+		orderPointsDiscount: {
 			type: Number,
 			default: 0,
 		},
@@ -177,5 +208,7 @@ const OrderSchema = new Schema(
 
 OrderSchema.index({ memberId: 1, createdAt: -1 });
 OrderSchema.index({ sellerId: 1, orderStatus: 1, createdAt: -1 });
+OrderSchema.index({ paymentStatus: 1, createdAt: 1 });
+OrderSchema.index({ 'orderItems.productId': 1 });
 
 export default OrderSchema;

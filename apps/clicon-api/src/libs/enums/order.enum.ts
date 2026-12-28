@@ -25,12 +25,28 @@ registerEnumType(PaymentMethod, {
 	name: 'PaymentMethod',
 });
 
+/** PENDING waits for the card payment, FAILED never got one, REFUND_PENDING still has to go back to the buyer **/
 export enum PaymentStatus {
 	UNPAID = 'UNPAID',
+	PENDING = 'PENDING',
 	PAID = 'PAID',
+	FAILED = 'FAILED',
+	REFUND_PENDING = 'REFUND_PENDING',
 	REFUNDED = 'REFUNDED',
 }
 
 registerEnumType(PaymentStatus, {
 	name: 'PaymentStatus',
+});
+
+/** sellers, statistics and reviews only see orders that were really placed **/
+export const hiddenPaymentStatuses = [PaymentStatus.PENDING, PaymentStatus.FAILED];
+
+export enum ShippingMethod {
+	STANDARD = 'STANDARD',
+	EXPRESS = 'EXPRESS',
+}
+
+registerEnumType(ShippingMethod, {
+	name: 'ShippingMethod',
 });
