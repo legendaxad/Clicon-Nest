@@ -2,12 +2,21 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { UseGuards } from '@nestjs/common';
 import { ObjectId } from 'mongoose';
 import { ProductService } from './product.service';
-import { CurrencyRate, Product, Products, SearchSuggestion } from '../../libs/dto/product/product';
+import {
+	CurrencyRate,
+	Product,
+	ProductFacets,
+	Products,
+	RecommendedProducts,
+	SearchSuggestion,
+} from '../../libs/dto/product/product';
 import {
 	AllProductsInquiry,
 	OrdinaryInquiry,
+	PISearch,
 	ProductInput,
 	ProductsInquiry,
+	RecommendInquiry,
 	SellerProductsInquiry,
 } from '../../libs/dto/product/product.input';
 import { ProductUpdate, ProductUpdateByAdmin } from '../../libs/dto/product/product.update';
@@ -64,6 +73,34 @@ export class ProductResolver {
 	): Promise<Product[]> {
 		console.log('Query: getProductsByIds');
 		return await this.productService.getProductsByIds(memberId, input);
+	}
+
+	@Query(() => ProductFacets)
+	public async getProductFacets(@Args('input') input: PISearch): Promise<ProductFacets> {
+		console.log('Query: getProductFacets');
+		return await this.productService.getProductFacets(input);
+	}
+
+	@UseGuards(WithoutGuard)
+	@Query(() => RecommendedProducts)
+	public async getRecommendedProducts(
+		@Args('input') input: RecommendInquiry,
+		@AuthMember('_id') memberId: ObjectId,
+	): Promise<RecommendedProducts> {
+		console.log('Query: getRecommendedProducts');
+		return await this.productService.getRecommendedProducts(memberId, input);
+	}
+
+	@UseGuards(WithoutGuard)
+	@Query(() => [Product])
+	public async getBoughtTogether(
+		@Args('productId') input: string,
+		@AuthMember('_id') memberId: ObjectId,
+	): Promise<Product[]> {
+		console.log('Query: getBoughtTogether');
+		const productId = shapeIntoMongoObjectId(input);
+
+		return await this.productService.getBoughtTogether(memberId, productId);
 	}
 
 	@Query(() => [SearchSuggestion])

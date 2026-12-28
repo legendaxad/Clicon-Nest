@@ -8,6 +8,7 @@ import { Message } from '../../libs/enums/common.enum';
 import { OrdinaryInquiry } from '../../libs/dto/product/product.input';
 import { Products } from '../../libs/dto/product/product';
 import { LikeGroup } from '../../libs/enums/like.enum';
+import { ProductStatus } from '../../libs/enums/product.enum';
 import { lookupFavorite } from '../../libs/config';
 
 @Injectable()
@@ -42,6 +43,16 @@ export class LikeService {
 		return result ? [{ memberId: memberId, likeRefId: likeRefId, myFavorite: true }] : [];
 	}
 
+	public async getRecentRefIds(memberId: ObjectId, likeGroup: LikeGroup, limit: number): Promise<ObjectId[]> {
+		const list = await this.likeModel
+			.find({ memberId: memberId, likeGroup: likeGroup }, 'likeRefId')
+			.sort({ createdAt: -1 })
+			.limit(limit)
+			.lean()
+			.exec();
+		return list.map((ele) => ele.likeRefId);
+	}
+
 	public async getFavoriteProducts(memberId: ObjectId, input: OrdinaryInquiry): Promise<Products> {
 		const { page, limit } = input;
 		const match: T = { likeGroup: LikeGroup.PRODUCT, memberId: memberId };
@@ -59,6 +70,7 @@ export class LikeService {
 					},
 				},
 				{ $unwind: '$favoriteProduct' },
+				{ $match: { 'favoriteProduct.productStatus': ProductStatus.ACTIVE } },
 				{
 					$facet: {
 						list: [
