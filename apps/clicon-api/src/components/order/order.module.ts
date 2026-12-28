@@ -7,6 +7,11 @@ import { AuthModule } from '../auth/auth.module';
 import { MemberModule } from '../member/member.module';
 import { CouponModule } from '../coupon/coupon.module';
 import { LiveModule } from '../live/live.module';
+import { PaymentModule } from '../payment/payment.module';
+import { PointModule } from '../point/point.module';
+import { AlertModule } from '../alert/alert.module';
+import { NotificationModule } from '../notification/notification.module';
+import { OrderController } from './order.controller';
 import { OrderResolver } from './order.resolver';
 import { OrderService } from './order.service';
 
@@ -21,7 +26,12 @@ import { OrderService } from './order.service';
 		MemberModule,
 		CouponModule,
 		LiveModule,
+		PaymentModule,
+		PointModule,
+		AlertModule,
+		NotificationModule,
 	],
+	controllers: [OrderController],
 	providers: [OrderResolver, OrderService],
 	exports: [OrderService],
 })

@@ -16,7 +16,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ObjectId } from 'mongoose';
-import { OrderStatus, PaymentMethod } from '../../enums/order.enum';
+import { OrderStatus, PaymentMethod, ShippingMethod } from '../../enums/order.enum';
 import { Direction } from '../../enums/common.enum';
 import { availableOrderSorts } from '../../config';
 
@@ -36,6 +36,7 @@ export class OptionPickInput {
 @InputType()
 export class OrderItemInput {
 	@IsNotEmpty()
+	@IsMongoId()
 	@Field(() => String)
 	productId: string;
 
@@ -68,6 +69,15 @@ export class CartInput {
 	@Length(3, 30)
 	@Field(() => String, { nullable: true })
 	couponCode?: string;
+
+	@IsOptional()
+	@Field(() => ShippingMethod, { nullable: true })
+	shippingMethod?: ShippingMethod;
+
+	/** true spends as many loyalty points as the cart allows **/
+	@IsOptional()
+	@Field(() => Boolean, { nullable: true })
+	usePoints?: boolean;
 }
 
 @InputType()
@@ -123,30 +133,6 @@ export class OrderAddressInput {
 	phone: string;
 }
 
-/** simulated card: checked here, never stored (only the last 4 digits are kept) **/
-@InputType()
-export class CardInput {
-	@IsNotEmpty()
-	@Length(2, 60)
-	@Field(() => String)
-	cardName: string;
-
-	@IsNotEmpty()
-	@Matches(/^[0-9\s]{13,23}$/, { message: 'cardNumber must be a card number' })
-	@Field(() => String)
-	cardNumber: string;
-
-	@IsNotEmpty()
-	@Matches(/^(0[1-9]|1[0-2])\/[0-9]{2}$/, { message: 'cardExpiry must look like MM/YY' })
-	@Field(() => String)
-	cardExpiry: string;
-
-	@IsNotEmpty()
-	@Matches(/^[0-9]{3,4}$/, { message: 'cardCvc must be 3 or 4 digits' })
-	@Field(() => String)
-	cardCvc: string;
-}
-
 @InputType()
 export class OrderInput {
 	@IsNotEmpty()
@@ -162,20 +148,18 @@ export class OrderInput {
 	@Field(() => String, { nullable: true })
 	couponCode?: string;
 
+	@IsOptional()
+	@Field(() => ShippingMethod, { nullable: true })
+	shippingMethod?: ShippingMethod;
+
+	/** true spends as many loyalty points as the cart allows **/
+	@IsOptional()
+	@Field(() => Boolean, { nullable: true })
+	usePoints?: boolean;
+
 	@IsNotEmpty()
 	@Field(() => PaymentMethod)
 	paymentMethod: PaymentMethod;
-
-	@IsOptional()
-	@ValidateNested()
-	@Type(() => CardInput)
-	@Field(() => CardInput, { nullable: true })
-	card?: CardInput;
-
-	@IsOptional()
-	@IsMongoId()
-	@Field(() => String, { nullable: true })
-	savedCardId?: string;
 
 	@IsNotEmpty()
 	@ValidateNested()

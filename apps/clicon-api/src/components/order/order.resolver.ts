@@ -13,6 +13,7 @@ import { WithoutGuard } from '../auth/guards/without.guard';
 import { AuthMember } from '../auth/decorators/authMember.decorator';
 import { MemberType } from '../../libs/enums/member.enum';
 import { shapeIntoMongoObjectId } from '../../libs/config';
+import { Limit } from '../auth/decorators/limit.decorator';
 
 @Resolver()
 export class OrderResolver {
@@ -20,6 +21,7 @@ export class OrderResolver {
 
 	/** CART & CHECKOUT **/
 
+	@Limit(60)
 	@UseGuards(WithoutGuard)
 	@Query(() => CartSummary)
 	public async getCartSummary(
@@ -30,6 +32,7 @@ export class OrderResolver {
 		return await this.orderService.getCartSummary(memberId ? shapeIntoMongoObjectId(memberId) : null, input);
 	}
 
+	@Limit(10)
 	@UseGuards(AuthGuard)
 	@Mutation(() => OrderGroup)
 	public async createOrder(
@@ -41,6 +44,19 @@ export class OrderResolver {
 		return await this.orderService.createOrder(input);
 	}
 
+	/** asks the payment provider about a card order; gives the payment page while it is still open **/
+	@Limit(20)
+	@UseGuards(AuthGuard)
+	@Mutation(() => OrderGroup)
+	public async confirmPayment(
+		@Args('orderGroupCode') orderGroupCode: string,
+		@AuthMember('_id') memberId: ObjectId,
+	): Promise<OrderGroup> {
+		console.log('Mutation: confirmPayment');
+		return await this.orderService.confirmPayment(shapeIntoMongoObjectId(memberId), orderGroupCode);
+	}
+
+	@Limit(20)
 	@Query(() => OrderGroup)
 	public async trackOrder(@Args('input') input: TrackOrderInput): Promise<OrderGroup> {
 		console.log('Query: trackOrder');
