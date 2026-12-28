@@ -64,7 +64,7 @@ Live at [clicon.legendaxad.org](https://clicon.legendaxad.org). See [deploy/READ
 
 - Set `ANTHROPIC_API_KEY` (from [platform.claude.com](https://platform.claude.com)) to switch it on. Without the key the website says that the assistant is off.
 - It searches the real catalog through tools and can only show products that exist. Limits: 10 questions per minute for one visitor and `ASSISTANT_DAILY_LIMIT` answers a day for the store.
-- `ASSISTANT_MODEL` is `claude-opus-5-6` by default. Anthropic keeps requests to this model for 30 days, so mention it in the privacy text of a real shop.
+- `AI_ASSISTANT_MODEL` is `claude-opus-5-5` and `AI_ASSISTANT_EFFORT` is `low` by default. With `claude-opus-5-6` Anthropic keeps the requests for 30 days, so a real shop would have to say that in its privacy text.
 
 ## Modules (`apps/clicon-api/src/components`)
 

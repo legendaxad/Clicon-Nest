@@ -28,6 +28,10 @@ const sorts: T = {
 	newest: { sort: 'createdAt', direction: Direction.DESC },
 };
 
+/** how much the model thinks before it answers: more is slower and costs more **/
+const assistantEfforts = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
+type AssistantEffort = (typeof assistantEfforts)[number];
+
 /**
  * Answers shopping questions with Claude. The model never sees the database: it asks for products through
  * the tools below, which only read what every visitor can see on the website.
@@ -38,6 +42,7 @@ export class AssistantService {
 	private readonly logger = new Logger('AssistantService');
 	private readonly client: Anthropic | null;
 	private readonly model: string;
+	private readonly effort: AssistantEffort;
 	private usedToday = { day: '', count: 0 };
 
 	constructor(
@@ -46,7 +51,9 @@ export class AssistantService {
 		private paymentService: PaymentService,
 	) {
 		const apiKey = this.config.get<string>('ANTHROPIC_API_KEY');
-		this.model = this.config.get<string>('ASSISTANT_MODEL') || 'claude-opus-5-6';
+		this.model = this.config.get<string>('AI_ASSISTANT_MODEL') || 'claude-opus-5-5';
+		const effort = this.config.get<string>('AI_ASSISTANT_EFFORT') as AssistantEffort;
+		this.effort = assistantEfforts.includes(effort) ? effort : 'low';
 		this.client = apiKey ? new Anthropic({ apiKey: apiKey, timeout: 60000, maxRetries: 1 }) : null;
 	}
 
@@ -87,7 +94,7 @@ export class AssistantService {
 				system: ASSISTANT_PROMPT,
 				tools: assistantTools,
 				messages: messages,
-				output_config: { effort: 'low' },
+				output_config: { effort: this.effort },
 				cache_control: { type: 'ephemeral' },
 				// a question the safety check stops by mistake is answered by another model in the same call
 				betas: ['server-side-fallback-2026-07-01'],
