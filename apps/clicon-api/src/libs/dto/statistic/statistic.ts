@@ -1,4 +1,5 @@
 import { Field, Float, Int, ObjectType } from '@nestjs/graphql';
+import { OrderStatus, PaymentStatus } from '../../enums/order.enum';
 
 @ObjectType()
 export class StatPoint {
@@ -75,6 +76,51 @@ export class LowStockProduct {
 	productStock: number;
 }
 
+@ObjectType()
+export class TopCustomer {
+	@Field(() => String)
+	_id: string;
+
+	@Field(() => String)
+	memberFullName: string;
+
+	@Field(() => String, { nullable: true })
+	memberImage?: string;
+
+	@Field(() => Int)
+	orders: number;
+
+	@Field(() => Float)
+	revenue: number;
+}
+
+@ObjectType()
+export class RecentOrder {
+	@Field(() => String)
+	_id: string;
+
+	@Field(() => String)
+	orderCode: string;
+
+	@Field(() => OrderStatus)
+	orderStatus: OrderStatus;
+
+	@Field(() => PaymentStatus)
+	paymentStatus: PaymentStatus;
+
+	@Field(() => String)
+	buyerName: string;
+
+	@Field(() => Int)
+	items: number;
+
+	@Field(() => Float)
+	orderTotal: number;
+
+	@Field(() => Date)
+	createdAt: Date;
+}
+
 /** one object for the admin and the seller dashboards; admin only fields stay null for sellers **/
 @ObjectType()
 export class DashboardStats {
@@ -149,6 +195,22 @@ export class DashboardStats {
 
 	@Field(() => [TopSeller], { nullable: true })
 	topSellers?: TopSeller[];
+
+	/** buyers with an order in this period, and the share of them (percent) that ordered more than once ever **/
+	@Field(() => Int)
+	customers: number;
+
+	@Field(() => Float)
+	returningCustomers: number;
+
+	@Field(() => [TopCustomer])
+	topCustomers: TopCustomer[];
+
+	@Field(() => [RecentOrder])
+	recentOrders: RecentOrder[];
+
+	@Field(() => Int)
+	outOfStockProducts: number;
 
 	@Field(() => [LowStockProduct])
 	lowStockList: LowStockProduct[];

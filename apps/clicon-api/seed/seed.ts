@@ -24,7 +24,11 @@ import NewsletterSchema from '../src/schemas/Newsletter.model';
 import BoardArticleSchema from '../src/schemas/BoardArticle.model';
 import CommentSchema from '../src/schemas/Comment.model';
 import InquirySchema from '../src/schemas/Inquiry.model';
-import { makeSlug } from '../src/libs/config';
+import BrandSchema from '../src/schemas/Brand.model';
+import AlertSchema from '../src/schemas/Alert.model';
+import NotificationSchema from '../src/schemas/Notification.model';
+import PointHistorySchema from '../src/schemas/PointHistory.model';
+import { makeSlug, POINTS_PER_DOLLAR_SPENT } from '../src/libs/config';
 import { MemberStatus, MemberType } from '../src/libs/enums/member.enum';
 import { CouponType } from '../src/libs/enums/coupon.enum';
 import { OrderStatus, PaymentMethod, PaymentStatus } from '../src/libs/enums/order.enum';
@@ -32,6 +36,7 @@ import { CommentGroup } from '../src/libs/enums/comment.enum';
 import { RANK_WEIGHTS } from '../../clicon-batch/src/lib/config';
 import { InquiryStatus } from '../src/libs/enums/inquiry.enum';
 import { LikeGroup } from '../src/libs/enums/like.enum';
+import { PointType } from '../src/libs/enums/point.enum';
 import {
 	seedArticleComments,
 	seedArticles,
@@ -86,6 +91,10 @@ async function seed() {
 	const BoardArticle = mongoose.model('BoardArticle', BoardArticleSchema);
 	const Comment = mongoose.model('Comment', CommentSchema);
 	const Inquiry = mongoose.model('Inquiry', InquirySchema);
+	const Brand = mongoose.model('Brand', BrandSchema);
+	const Alert = mongoose.model('Alert', AlertSchema);
+	const Notification = mongoose.model('Notification', NotificationSchema);
+	const PointHistory = mongoose.model('PointHistory', PointHistorySchema);
 
 	const models: mongoose.Model<any>[] = [
 		Member,
@@ -102,6 +111,10 @@ async function seed() {
 		BoardArticle,
 		Comment,
 		Inquiry,
+		Brand,
+		Alert,
+		Notification,
+		PointHistory,
 	];
 	for (const model of models) {
 		await model.deleteMany({});
@@ -190,6 +203,13 @@ async function seed() {
 				.toDate(),
 		});
 		products.push(product);
+	}
+
+	/** BRANDS: the logos stay empty until the admin uploads files the store may use **/
+	const featuredBrands = ['Apple', 'Samsung', 'Sony', 'Xiaomi', 'LG', 'Logitech'];
+	for (const [index, brandName] of featuredBrands.entries()) {
+		if (!seedProducts.some((ele) => ele.brand === brandName)) continue;
+		await Brand.create({ brandName: brandName, brandFeatured: true, brandOrder: index });
 	}
 
 	/** COUPONS **/
@@ -466,7 +486,7 @@ async function seed() {
 		);
 	}
 
-	/** SAVED ADDRESS AND CARDS for kevin (screens 27, 31, 34) **/
+	/** SAVED ADDRESS for kevin (screens 27, 31, 34) **/
 	const kevinAddress = await addressOf('buyer1');
 	await Member.updateOne(
 		{ _id: memberIds.buyer1 },
@@ -474,12 +494,24 @@ async function seed() {
 			memberPhone: '+1-202-555-0118',
 			memberBillingAddress: kevinAddress,
 			memberShippingAddress: kevinAddress,
-			memberCards: [
-				{ cardBrand: 'VISA', cardLast4: '4242', cardName: 'Kevin Brown', cardExpiry: '08/29' },
-				{ cardBrand: 'MASTERCARD', cardLast4: '4444', cardName: 'Kevin Brown', cardExpiry: '11/28' },
-			],
 		},
 	);
+
+	/** LOYALTY POINTS: every delivered order earned its points, exactly like in the API **/
+	const delivered = await Order.find({ orderStatus: OrderStatus.DELIVERED }).lean();
+	for (const order of delivered) {
+		const points = Math.floor((order.orderTotal - (order.orderShipping ?? 0)) * POINTS_PER_DOLLAR_SPENT);
+		if (points < 1) continue;
+		await PointHistory.create({
+			pointType: PointType.EARNED,
+			pointAmount: points,
+			orderId: order._id,
+			orderCode: order.orderCode,
+			memberId: order.memberId,
+			createdAt: order.deliveredAt ?? order.createdAt,
+		});
+		await Member.updateOne({ _id: order.memberId }, { $inc: { memberPoints: points } });
+	}
 
 	/** BLOG: articles by the Clicon team, comments and likes by the buyers **/
 	const commenters = ['buyer1', 'buyer2', 'buyer3', 'techstore'];
