@@ -47,7 +47,7 @@ If `up` cannot download the images, open them on GitHub (profile → Packages) a
 - Go back to an older version: `./clicon.sh use api 1a2b3c4` (or `web`), with the first 7 characters of a commit on
   `master`. It stays on that version until `./clicon.sh use api latest`.
 - Clean demo data again: `./clicon.sh seed`. The home page deals end about 17 days after a seed.
-- Demo logins: `./clicon.sh logins`. The passwords in the main README are for local development only.
+- Demo logins: `./clicon.sh logins`. The passwords in the main README are for local development only: never load the live database from a computer, use `./clicon.sh seed`.
 - Emails are off, so codes for "verify email" and "forgot password" only appear in `docker compose logs clicon-api`.
   To send them, fill in the `MAIL_...` lines in `.env.prod` and run `./clicon.sh up`.
 - Card payment and the shopping assistant are off until their keys are in `.env.prod` (see the main README): `STRIPE_SECRET_KEY`,
@@ -60,7 +60,7 @@ The website and the API of version 2 need each other, so merge both on the same 
 
 1. Before the merge, add `WEB_URL=https://clicon.legendaxad.org` to `.env.prod`. A server set up before version 2 does not have this line.
 2. Merge the API, wait until it is live, then merge the website. In the minutes between them the old website can show errors at checkout.
-3. New fields and collections appear by themselves. Brands and points for the demo come with `./clicon.sh seed`, which **replaces all demo data**.
+3. New fields and collections appear by themselves. The new products, photos and stores come with `./clicon.sh seed`, which **replaces all demo data** and sets the private passwords again.
 4. To go back, use `./clicon.sh use` for both, website first.
 
 ## Automatic deploy

@@ -118,9 +118,9 @@ cmd_logins() {
   [[ -f .env.seed ]] || die "run ./clicon.sh env first"
   # shellcheck disable=SC1091
   ( . ./.env.seed
-    echo "admin   admin@clicon.com      $SEED_ADMIN_PASSWORD   (keep this one private)"
-    echo "seller  techstore@clicon.com  $SEED_SELLER_PASSWORD"
-    echo "buyer   kevin@clicon.com      $SEED_BUYER_PASSWORD" )
+    echo "admin   admin@gmail.com           $SEED_ADMIN_PASSWORD   (keep this one private)"
+    echo "seller  northgate@example.com     $SEED_SELLER_PASSWORD"
+    echo "buyer   emma.larsson@example.com  $SEED_BUYER_PASSWORD" )
 }
 
 cmd_cert() {

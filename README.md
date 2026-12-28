@@ -22,13 +22,16 @@ NestJS monorepo with a GraphQL API and a batch server. The frontend lives in the
 ```bash
 cp .env.example .env        # set SECRET_TOKEN, MongoDB runs on 127.0.0.1:27017
 npm install
-npm run seed                # wipes the clicon database and fills it with demo data
-npm run seed:phones         # only adds the newest phones, wipes nothing (npm run seed has them too)
+npm run seed                # wipes the database of MONGO_DEV and fills it with demo data
 npm run start:dev           # API on http://localhost:3007/graphql
 npm run start:dev:batch     # batch server (optional)
 ```
 
 Leave `MAIL_HOST` empty in development. Verification and password reset codes are then printed in the API console as `[DEV MAIL]`.
+
+`npm run seed` deletes everything in `MONGO_DEV` first, so that must be a database of its own. The seed stops without
+deleting anything when `MONGO_DEV` and `MONGO_PROD` are the same database, or when an online database has a name without
+"test", "dev", "demo" or "local" in it.
 
 ## Checks and workflow
 
@@ -45,12 +48,16 @@ Live at [clicon.legendaxad.org](https://clicon.legendaxad.org). See [deploy/READ
 
 ## Demo accounts (local, after `npm run seed`)
 
-| Role                        | Email                                                            | Password   |
-| --------------------------- | ---------------------------------------------------------------- | ---------- |
-| Super admin                 | admin@clicon.com                                                 | admin1234  |
-| Seller                      | techstore@clicon.com, gadgethub@clicon.com, smarthome@clicon.com | seller1234 |
-| Seller waiting for approval | newshop@clicon.com                                               | seller1234 |
-| Buyer                       | kevin@clicon.com, jenny@clicon.com, sam@clicon.com               | buyer1234  |
+| Role                        | Email                                                                                   | Password   |
+| --------------------------- | --------------------------------------------------------------------------------------- | ---------- |
+| Super admin                 | admin@gmail.com                                                                         | admin1234  |
+| Seller                      | northgate, solberg, loudroom, secondplayer, fieldnote or hearth, each @example.com      | seller1234 |
+| Seller waiting for approval | brightwire@example.com                                                                  | seller1234 |
+| Buyer                       | emma.larsson@example.com (orders in every state), daniel.okafor@example.com and 22 more | buyer1234  |
+
+The people, stores, orders and reviews are made up. The product photos come from
+[Amazon Berkeley Objects](https://amazon-berkeley-objects.s3.amazonaws.com/index.html) (CC BY 4.0), see
+[images/CREDITS.md](apps/clicon-api/seed/images/CREDITS.md). Products with a 360° view on the website keep their SKU.
 
 ## Payments
 
