@@ -1,4 +1,4 @@
-import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Args, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { UseGuards } from '@nestjs/common';
 import { ObjectId } from 'mongoose';
 import { ReviewService } from './review.service';
@@ -26,6 +26,12 @@ export class ReviewResolver {
 	public async getProductReviews(@Args('input') input: ReviewsInquiry): Promise<Reviews> {
 		console.log('Query: getProductReviews');
 		return await this.reviewService.getProductReviews(input);
+	}
+
+	@Query(() => [Review])
+	public async getLatestReviews(@Args('limit', { type: () => Int }) limit: number): Promise<Review[]> {
+		console.log('Query: getLatestReviews');
+		return await this.reviewService.getLatestReviews(limit);
 	}
 
 	// AUTHENTICATED

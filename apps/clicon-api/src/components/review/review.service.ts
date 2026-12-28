@@ -11,6 +11,7 @@ import {
 import { ReviewReplyInput, ReviewUpdate, ReviewUpdateByAdmin } from '../../libs/dto/review/review.update';
 import { ReviewStatus } from '../../libs/enums/review.enum';
 import { OrderStatus } from '../../libs/enums/order.enum';
+import { ProductStatus } from '../../libs/enums/product.enum';
 import { Direction, Message } from '../../libs/enums/common.enum';
 import { lookupMember, lookupReviewProduct, lookupSeller, shapeIntoMongoObjectId } from '../../libs/config';
 import { T } from '../../libs/types/common';
@@ -109,6 +110,27 @@ export class ReviewService {
 				count: counts.find((ele) => ele._id === rating)?.count ?? 0,
 			})),
 		};
+	}
+
+	/** home page: the newest reviews of products on sale, one per product, good and bad alike **/
+	public async getLatestReviews(limit: number): Promise<Review[]> {
+		return await this.reviewModel
+			.aggregate([
+				{ $match: { reviewStatus: ReviewStatus.ACTIVE, reviewContent: { $ne: '' } } },
+				{ $sort: { createdAt: -1 } },
+				{ $limit: 200 },
+				{ $group: { _id: '$productId', review: { $first: '$$ROOT' } } },
+				{ $replaceRoot: { newRoot: '$review' } },
+				{ $sort: { createdAt: -1 } },
+				{ $limit: 48 },
+				lookupMember,
+				{ $unwind: '$memberData' },
+				lookupReviewProduct,
+				{ $unwind: '$productData' },
+				{ $match: { 'productData.productStatus': ProductStatus.ACTIVE } },
+				{ $limit: Math.min(Math.max(limit, 1), 12) },
+			])
+			.exec();
 	}
 
 	/** the buyer's own reviews; with orderId it tells which items of that order are already rated **/

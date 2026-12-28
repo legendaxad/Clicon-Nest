@@ -237,7 +237,9 @@ export const lookupReviewProduct = {
 		from: 'products',
 		localField: 'productId',
 		foreignField: '_id',
-		pipeline: [{ $project: { productTitle: 1, productImages: 1, productPrice: 1, productSalePrice: 1 } }],
+		pipeline: [
+			{ $project: { productTitle: 1, productImages: 1, productPrice: 1, productSalePrice: 1, productStatus: 1 } },
+		],
 		as: 'productData',
 	},
 };

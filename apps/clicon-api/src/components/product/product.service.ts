@@ -625,12 +625,24 @@ export class ProductService {
 
 	/** one condition per filter group, so the filter counts can leave their own group out **/
 	private shapeConditions(search: PISearch): T {
-		const { categoryId, memberId, brandList, tagList, labelList, pricesRange, minRating, onSale, inStock, text } =
-			search;
+		const {
+			categoryId,
+			memberId,
+			brandList,
+			tagList,
+			labelList,
+			pricesRange,
+			minRating,
+			onSale,
+			inStock,
+			text,
+			skuList,
+		} = search;
 		const conditions: T = {};
 
 		if (categoryId) conditions.category = { productCategoryId: shapeIntoMongoObjectId(categoryId) };
 		if (memberId) conditions.member = { memberId: shapeIntoMongoObjectId(memberId) };
+		if (skuList?.length) conditions.sku = { productSku: { $in: skuList } };
 		if (brandList?.length) conditions.brand = { productBrand: { $in: brandList } };
 		if (tagList?.length) conditions.tag = { productTags: { $in: tagList } };
 		if (labelList?.length) conditions.label = { productLabel: { $in: labelList } };

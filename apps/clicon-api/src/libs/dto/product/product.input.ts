@@ -161,6 +161,12 @@ export class PISearch {
 	@Field(() => String, { nullable: true })
 	memberId?: ObjectId;
 
+	/** exact products, used by the home page showcase **/
+	@IsOptional()
+	@ArrayMaxSize(20)
+	@Field(() => [String], { nullable: true })
+	skuList?: string[];
+
 	@IsOptional()
 	@ArrayMaxSize(50)
 	@Field(() => [String], { nullable: true })
