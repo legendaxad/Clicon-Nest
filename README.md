@@ -51,7 +51,20 @@ Live at [clicon.legendaxad.org](https://clicon.legendaxad.org). See [deploy/READ
 | Seller waiting for approval | newshop@clicon.com                                               | seller1234 |
 | Buyer                       | kevin@clicon.com, jenny@clicon.com, sam@clicon.com               | buyer1234  |
 
-Test cards for the simulated payment: `4242 4242 4242 4242` is approved, `4000 0000 0000 0002` is declined.
+## Payments
+
+- Cash on delivery always works. Card payment uses **Stripe Checkout** and shows up as soon as `STRIPE_SECRET_KEY` is set. Without the key the checkout says that card payment is not set up, nothing is simulated.
+- The API works out every price, discount, point and total itself. An order becomes `PAID` only after the API has asked Stripe, or after a webhook with a valid signature.
+- Local test: put the test key in `.env`, run `stripe listen --forward-to localhost:3007/payment/webhook`, and put the `whsec_...` it prints in `STRIPE_WEBHOOK_SECRET`. The test card is `4242 4242 4242 4242`.
+- Webhook events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`. Every 10 minutes the API also asks Stripe about open payments, so a lost webhook is not a lost order.
+- `WEB_URL` is the address of the website. Stripe sends the customer back there and links in emails use it.
+- Shipping: standard is free from $100 and $10 below that (5 days), express is $25 (2 days). Points: 1 per delivered $1, 100 points are worth $1, up to half of an order.
+
+## Shopping assistant
+
+- Set `ANTHROPIC_API_KEY` (from [platform.claude.com](https://platform.claude.com)) to switch it on. Without the key the website says that the assistant is off.
+- It searches the real catalog through tools and can only show products that exist. Limits: 10 questions per minute for one visitor and `ASSISTANT_DAILY_LIMIT` answers a day for the store.
+- `ASSISTANT_MODEL` is `claude-opus-5-6` by default. Anthropic keeps requests to this model for 30 days, so mention it in the privacy text of a real shop.
 
 ## Modules (`apps/clicon-api/src/components`)
 
@@ -66,6 +79,10 @@ Test cards for the simulated payment: `4242 4242 4242 4242` is approved, `4000 0
 | inquiry, newsletter      | help center messages and newsletter sign ups                                                        |
 | statistic, live          | admin and seller dashboards, live activity subscriptions                                            |
 | follow                   | buyers follow approved stores (subscribe, unsubscribe), following list, seller followers and growth |
+| payment, point           | payment options, Stripe Checkout, webhook, refunds, loyalty points                                  |
+| alert, notification      | price drop and back in stock alerts, messages under the bell                                        |
+| brand                    | brand logos and texts for the store, managed by admins                                              |
+| assistant                | shopping assistant with Claude                                                                      |
 
 Errors use the `Message` enum in `apps/clicon-api/src/libs/enums/common.enum.ts`. Lists return `{ list, metaCounter }` and `limit` is capped (50 or 100).
 
@@ -77,4 +94,4 @@ Errors use the `Message` enum in `apps/clicon-api/src/libs/enums/common.enum.ts`
 
 ## Postman
 
-Import `docs/clicon.postman_collection.json`. Run **member / login** first: its test script saves the token for every other request. Change the email in its body to sign in as a seller or buyer. Subscriptions (`liveActivity`, `productStockChanged`, `orderStatusChanged`, `sellerOrderArrived`, `storeFollowersChanged`) use graphql-ws on `ws://localhost:3007/graphql`.
+Import `docs/clicon.postman_collection.json` (made before version 2, so the newest operations are not in it). Run **member / login** first: its test script saves the token for every other request. Change the email in its body to sign in as a seller or buyer. Subscriptions (`liveActivity`, `productStockChanged`, `orderStatusChanged`, `sellerOrderArrived`, `storeFollowersChanged`) use graphql-ws on `ws://localhost:3007/graphql`.

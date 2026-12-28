@@ -1,9 +1,9 @@
 # Deploy Clicon next to legendaxad.org
 
-| Address | What |
-| --- | --- |
-| https://clicon.legendaxad.org | store, admin panel (`/_admin`), seller panel (`/_seller`) |
-| https://api-clicon.legendaxad.org | GraphQL API, WebSocket and uploaded pictures |
+| Address                           | What                                                      |
+| --------------------------------- | --------------------------------------------------------- |
+| https://clicon.legendaxad.org     | store, admin panel (`/_admin`), seller panel (`/_seller`) |
+| https://api-clicon.legendaxad.org | GraphQL API, WebSocket and uploaded pictures              |
 
 GitHub builds the two images on every push to `master`, the server only downloads them. The live site's
 Nginx serves both addresses. MongoDB runs on Atlas, not on the server. Measured memory: about 180 MB
@@ -13,9 +13,9 @@ Nginx serves both addresses. MongoDB runs on Atlas, not on the server. Measured 
 
 1. **Namecheap** → Domain List → Manage → Advanced DNS → Add New Record, twice. Change nothing else there.
 
-   | Type | Host | Value | TTL |
-   | --- | --- | --- | --- |
-   | A Record | `clicon` | `52.141.2.114` | Automatic |
+   | Type     | Host         | Value          | TTL       |
+   | -------- | ------------ | -------------- | --------- |
+   | A Record | `clicon`     | `52.141.2.114` | Automatic |
    | A Record | `api-clicon` | `52.141.2.114` | Automatic |
 
 2. **MongoDB Atlas** → create a **free** cluster, in Seoul or the nearest region offered.
@@ -50,7 +50,18 @@ If `up` cannot download the images, open them on GitHub (profile → Packages) a
 - Demo logins: `./clicon.sh logins`. The passwords in the main README are for local development only.
 - Emails are off, so codes for "verify email" and "forgot password" only appear in `docker compose logs clicon-api`.
   To send them, fill in the `MAIL_...` lines in `.env.prod` and run `./clicon.sh up`.
+- Card payment and the shopping assistant are off until their keys are in `.env.prod` (see the main README): `STRIPE_SECRET_KEY`,
+  `STRIPE_WEBHOOK_SECRET` and `ANTHROPIC_API_KEY`. The Stripe webhook address is `https://api-clicon.legendaxad.org/payment/webhook`.
 - Take it off the server: `./clicon.sh remove`.
+
+## Update to version 2
+
+The website and the API of version 2 need each other, so merge both on the same day, the API first.
+
+1. Before the merge, add `WEB_URL=https://clicon.legendaxad.org` to `.env.prod`. A server set up before version 2 does not have this line.
+2. Merge the API, wait until it is live, then merge the website. In the minutes between them the old website can show errors at checkout.
+3. New fields and collections appear by themselves. Brands and points for the demo come with `./clicon.sh seed`, which **replaces all demo data**.
+4. To go back, use `./clicon.sh use` for both, website first.
 
 ## Automatic deploy
 
