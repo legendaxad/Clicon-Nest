@@ -120,25 +120,6 @@ export class MemberAddressInput {
 	address: OrderAddressInput;
 }
 
-/** a saved card keeps the brand, last 4 digits, name and expiry; the CVC is never asked **/
-@InputType()
-export class MemberCardInput {
-	@IsNotEmpty()
-	@Length(2, 60)
-	@Field(() => String)
-	cardName: string;
-
-	@IsNotEmpty()
-	@Matches(/^[0-9\s]{13,23}$/, { message: 'cardNumber must be a card number' })
-	@Field(() => String)
-	cardNumber: string;
-
-	@IsNotEmpty()
-	@Matches(/^(0[1-9]|1[0-2])\/[0-9]{2}$/, { message: 'cardExpiry must look like MM/YY' })
-	@Field(() => String)
-	cardExpiry: string;
-}
-
 @InputType()
 class MISearch {
 	@IsOptional()
@@ -177,6 +158,8 @@ export class MembersInquiry {
 	direction?: Direction;
 
 	@IsNotEmpty()
+	@ValidateNested()
+	@Type(() => MISearch)
 	@Field(() => MISearch)
 	search!: MISearch;
 }

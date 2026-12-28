@@ -1,5 +1,6 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
-import { IsIn, IsInt, IsMongoId, IsNotEmpty, IsOptional, Length, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsMongoId, IsNotEmpty, IsOptional, Length, Max, Min, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
 import { ObjectId } from 'mongoose';
 import { ReviewStatus } from '../../enums/review.enum';
 import { Direction } from '../../enums/common.enum';
@@ -70,6 +71,8 @@ export class ReviewsInquiry {
 	direction?: Direction;
 
 	@IsNotEmpty()
+	@ValidateNested()
+	@Type(() => RISearch)
 	@Field(() => RISearch)
 	search: RISearch;
 }
@@ -120,6 +123,8 @@ export class AllReviewsInquiry {
 	limit: number;
 
 	@IsNotEmpty()
+	@ValidateNested()
+	@Type(() => ARISearch)
 	@Field(() => ARISearch)
 	search: ARISearch;
 }

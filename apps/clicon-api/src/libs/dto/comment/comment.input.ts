@@ -1,5 +1,6 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
-import { IsMongoId, IsNotEmpty, Length, Max, Min } from 'class-validator';
+import { IsMongoId, IsNotEmpty, Length, Max, Min, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
 import { ObjectId } from 'mongoose';
 import { CommentGroup } from '../../enums/comment.enum';
 
@@ -44,6 +45,8 @@ export class CommentsInquiry {
 	limit: number;
 
 	@IsNotEmpty()
+	@ValidateNested()
+	@Type(() => CMISearch)
 	@Field(() => CMISearch)
 	search: CMISearch;
 }

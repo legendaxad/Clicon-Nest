@@ -12,15 +12,8 @@ export class WithoutGuard implements CanActivate {
 			const request = context.getArgByIndex(2).req,
 				bearerToken = request.headers.authorization;
 
-			if (bearerToken) {
-				try {
-					const token = bearerToken.split(' ')[1],
-						authMember = await this.authService.verifyToken(token);
-					request.body.authMember = authMember;
-				} catch (err) {
-					request.body.authMember = null;
-				}
-			} else request.body.authMember = null;
+			const token = bearerToken?.split(' ')[1];
+			request.body.authMember = token ? await this.authService.getAuthMember(token) : null;
 
 			console.log('memberEmail[without] =>', request.body.authMember?.memberEmail ?? 'none');
 			return true;
