@@ -92,14 +92,14 @@ const colors = (list: [string, string, number][]) =>
 		optionHex: hex,
 		optionStock: stock,
 	}));
-const memory = (list: [string, number, number][]) =>
+export const memory = (list: [string, number, number][]) =>
 	list.map(([value, delta, stock]) => ({
 		optionGroup: ProductOptionGroup.MEMORY,
 		optionValue: value,
 		optionPriceDelta: delta,
 		optionStock: stock,
 	}));
-const storage = (list: [string, number, number][]) =>
+export const storage = (list: [string, number, number][]) =>
 	list.map(([value, delta, stock]) => ({
 		optionGroup: ProductOptionGroup.STORAGE,
 		optionValue: value,
@@ -393,7 +393,7 @@ export const seedProducts: SeedProduct[] = [
 		brand: 'Samsung',
 		price: 2300,
 		stock: 35,
-		images: ['vivo-y51'],
+		images: ['galaxy-s21'],
 		tags: ['Smartphone', 'Samsung'],
 		rating: 4.7,
 		reviews: 536,
@@ -897,7 +897,7 @@ export const seedProducts: SeedProduct[] = [
 		price: 899,
 		sale: 639,
 		stock: 21,
-		images: ['oneplus-9-pro'],
+		images: ['pixel-6-pro'],
 		label: ProductLabel.SALE,
 		tags: ['Smartphone', 'Android', 'Google'],
 		rating: 4.6,

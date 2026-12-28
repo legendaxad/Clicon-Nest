@@ -3,6 +3,9 @@
  * wipes the DEV database and loads the same members, categories and products every time.
  * with NODE_ENV=production it uses MONGO_PROD, and runs only when SEED_RESET=yes and
  * SEED_ADMIN_PASSWORD, SEED_SELLER_PASSWORD and SEED_BUYER_PASSWORD are set (see deploy/clicon.sh).
+ *
+ * npm run seed:phones
+ * wipes nothing: it only adds the phones of seed.phones.ts that the database does not have yet.
  */
 import 'dotenv/config';
 import * as fs from 'fs';
@@ -43,8 +46,10 @@ import {
 	seedCategories,
 	seedMembers,
 	seedProducts,
+	SeedProduct,
 	seedShoppers,
 } from './seed.data';
+import { seedPhones } from './seed.phones';
 
 const ROOT = process.cwd();
 const IMAGES = path.join(ROOT, 'apps/clicon-api/seed/images');
@@ -66,13 +71,96 @@ const copyImage = (name: string, target: string, from = 'product'): string => {
 	return `uploads/${target}/${fileName}`;
 };
 
+interface ProductPlace {
+	number: number; // makes the slug unique
+	categoryId: mongoose.Types.ObjectId;
+	memberId: mongoose.Types.ObjectId;
+	createdAt: Date;
+	dealEndsAt?: Date;
+}
+
+const createProduct = async (Product: mongoose.Model<any>, ele: SeedProduct, place: ProductPlace) => {
+	return await Product.create({
+		productTitle: ele.title,
+		productSlug: `${makeSlug(ele.title)}-${String(place.number).padStart(3, '0')}`,
+		productSku: ele.sku,
+		productBrand: ele.brand,
+		productCategoryId: place.categoryId,
+		productPrice: ele.price,
+		productSalePrice: ele.sale ?? null,
+		productStock: ele.stock,
+		productImages: ele.images.map((name) => copyImage(name, 'product')),
+		productDesc:
+			ele.desc ??
+			`${ele.title}. Brand new and sealed, shipped by ${ele.seller === 'techstore' ? 'Tech Store' : ele.seller === 'gadgethub' ? 'Gadget Hub' : 'Smart Home Pro'} with a 12 month warranty and free returns within 30 days.`,
+		productSpecs: (
+			ele.specs ?? [
+				['Brand', ele.brand],
+				['Warranty', '12 months'],
+			]
+		).map(([specName, specValue]) => ({
+			specName,
+			specValue,
+		})),
+		productOptions: ele.options ?? [],
+		productTags: ele.tags,
+		productLabel: ele.label ?? null,
+		productDealEndsAt: ele.deal ? place.dealEndsAt : undefined,
+		productRating: ele.rating,
+		productReviews: ele.reviews,
+		productSold: ele.sold,
+		productViews: ele.views,
+		productRank: Math.round(ele.sold / 10 + ele.views / 100 + ele.rating * 10),
+		memberId: place.memberId,
+		createdAt: place.createdAt,
+	});
+};
+
+/** adds the phones that are missing and gives two older phones their own picture; everything else stays **/
+const addPhones = async (Product: mongoose.Model<any>, Category: mongoose.Model<any>, Member: mongoose.Model<any>) => {
+	const category = await Category.findOne({ categorySlug: makeSlug('SmartPhone') });
+	if (!category) throw new Error('The SmartPhone category is missing, run npm run seed first');
+
+	let added = 0;
+	for (const [index, ele] of seedPhones.entries()) {
+		if (await Product.exists({ productSku: ele.sku })) continue;
+		const seller = await Member.findOne({ memberEmail: `${ele.seller}@clicon.com` });
+		if (!seller) throw new Error(`The store ${ele.seller}@clicon.com is missing, run npm run seed first`);
+		await createProduct(Product, ele, {
+			number: seedProducts.length + index + 1,
+			categoryId: category._id,
+			memberId: seller._id,
+			createdAt: moment()
+				.subtract(seedPhones.length - index, 'minutes')
+				.toDate(),
+		});
+		await Member.updateOne({ _id: seller._id }, { $inc: { memberProducts: 1 } });
+		added++;
+	}
+	await Category.updateOne({ _id: category._id }, { $inc: { categoryProducts: added } });
+
+	// these two used to show the photo of another phone
+	const wrongPhotos = [
+		{ sku: 'SAM-S21', from: 'vivo-y51', to: 'galaxy-s21' },
+		{ sku: 'GGL-PX6P', from: 'oneplus-9-pro', to: 'pixel-6-pro' },
+	];
+	for (const { sku, from, to } of wrongPhotos) {
+		await Product.updateOne(
+			{ productSku: sku, productImages: [`uploads/product/seed-${from}.jpg`] },
+			{ productImages: [copyImage(to, 'product')] },
+		);
+	}
+	console.log(`Seed: ${added} new phones added`);
+};
+
 async function seed() {
-	if (isProduction && process.env.SEED_RESET !== 'yes')
+	const onlyPhones = process.argv.includes('--phones');
+	if (isProduction && !onlyPhones && process.env.SEED_RESET !== 'yes')
 		throw new Error('This wipes the production database. Set SEED_RESET=yes to confirm');
 	const uri = isProduction ? process.env.MONGO_PROD : process.env.MONGO_DEV;
 	if (!uri) throw new Error(`${isProduction ? 'MONGO_PROD' : 'MONGO_DEV'} is missing in .env`);
 	/** checked before anything is wiped **/
-	seedMembers.forEach((ele) => seedPassword(ele.memberType, ele.password));
+	if (!onlyPhones) seedMembers.forEach((ele) => seedPassword(ele.memberType, ele.password));
 
 	await mongoose.connect(uri);
 	console.log('Seed: connected to', mongoose.connection.name);
@@ -80,6 +168,10 @@ async function seed() {
 	const Member = mongoose.model('Member', MemberSchema);
 	const Category = mongoose.model('Category', CategorySchema);
 	const Product = mongoose.model('Product', ProductSchema);
+	if (onlyPhones) {
+		await addPhones(Product, Category, Member);
+		return await mongoose.disconnect();
+	}
 	const View = mongoose.model('View', ViewSchema);
 	const Like = mongoose.model('Like', LikeSchema);
 	const Follow = mongoose.model('Follow', FollowSchema);
@@ -165,38 +257,11 @@ async function seed() {
 	const dealEndsAt = moment().add(16, 'days').add(21, 'hours').toDate();
 	const products: any[] = [];
 	for (const [index, ele] of seedProducts.entries()) {
-		const product = await Product.create({
-			productTitle: ele.title,
-			productSlug: `${makeSlug(ele.title)}-${String(index + 1).padStart(3, '0')}`,
-			productSku: ele.sku,
-			productBrand: ele.brand,
-			productCategoryId: categoryIds[ele.category],
-			productPrice: ele.price,
-			productSalePrice: ele.sale ?? null,
-			productStock: ele.stock,
-			productImages: ele.images.map((name) => copyImage(name, 'product')),
-			productDesc:
-				ele.desc ??
-				`${ele.title}. Brand new and sealed, shipped by ${ele.seller === 'techstore' ? 'Tech Store' : ele.seller === 'gadgethub' ? 'Gadget Hub' : 'Smart Home Pro'} with a 12 month warranty and free returns within 30 days.`,
-			productSpecs: (
-				ele.specs ?? [
-					['Brand', ele.brand],
-					['Warranty', '12 months'],
-				]
-			).map(([specName, specValue]) => ({
-				specName,
-				specValue,
-			})),
-			productOptions: ele.options ?? [],
-			productTags: ele.tags,
-			productLabel: ele.label ?? null,
-			productDealEndsAt: ele.deal ? dealEndsAt : undefined,
-			productRating: ele.rating,
-			productReviews: ele.reviews,
-			productSold: ele.sold,
-			productViews: ele.views,
-			productRank: Math.round(ele.sold / 10 + ele.views / 100 + ele.rating * 10),
+		const product = await createProduct(Product, ele, {
+			number: index + 1,
+			categoryId: categoryIds[ele.category],
 			memberId: memberIds[ele.seller],
+			dealEndsAt: dealEndsAt,
 			// spread createdAt so "newest" sorting has an order
 			createdAt: moment()
 				.subtract(seedProducts.length - index, 'days')
@@ -633,8 +698,10 @@ async function seed() {
 		await Member.updateOne({ _id: memberIds[key] }, { memberProducts: count });
 	}
 
+	await addPhones(Product, Category, Member);
+
 	console.log(
-		`Seed: ${seedMembers.length + seedShoppers.length} members, ${seedCategories.length} categories, ${seedProducts.length} products, ${coupons.length} coupons, ${orderCount} orders, ${reviewCount} reviews, ${seedArticles.length} articles, ${commentCount} comments`,
+		`Seed: ${seedMembers.length + seedShoppers.length} members, ${seedCategories.length} categories, ${seedProducts.length + seedPhones.length} products, ${coupons.length} coupons, ${orderCount} orders, ${reviewCount} reviews, ${seedArticles.length} articles, ${commentCount} comments`,
 	);
 	console.log(
 		isProduction

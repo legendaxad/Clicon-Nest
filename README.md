@@ -23,6 +23,7 @@ NestJS monorepo with a GraphQL API and a batch server. The frontend lives in the
 cp .env.example .env        # set SECRET_TOKEN, MongoDB runs on 127.0.0.1:27017
 npm install
 npm run seed                # wipes the clicon database and fills it with demo data
+npm run seed:phones         # only adds the newest phones, wipes nothing (npm run seed has them too)
 npm run start:dev           # API on http://localhost:3007/graphql
 npm run start:dev:batch     # batch server (optional)
 ```
