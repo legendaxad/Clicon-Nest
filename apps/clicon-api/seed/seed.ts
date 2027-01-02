@@ -25,6 +25,7 @@ import CodeSchema from '../src/schemas/Code.model';
 import NewsletterSchema from '../src/schemas/Newsletter.model';
 import BoardArticleSchema from '../src/schemas/BoardArticle.model';
 import CommentSchema from '../src/schemas/Comment.model';
+import ChatMessageSchema from '../src/schemas/ChatMessage.model';
 import InquirySchema from '../src/schemas/Inquiry.model';
 import BrandSchema from '../src/schemas/Brand.model';
 import AlertSchema from '../src/schemas/Alert.model';
@@ -124,6 +125,7 @@ async function seed() {
 	const Newsletter = mongoose.model('Newsletter', NewsletterSchema);
 	const BoardArticle = mongoose.model('BoardArticle', BoardArticleSchema);
 	const Comment = mongoose.model('Comment', CommentSchema);
+	const ChatMessage = mongoose.model('ChatMessage', ChatMessageSchema);
 	const Inquiry = mongoose.model('Inquiry', InquirySchema);
 	const Brand = mongoose.model('Brand', BrandSchema);
 	const Alert = mongoose.model('Alert', AlertSchema);
@@ -144,6 +146,7 @@ async function seed() {
 		Review,
 		BoardArticle,
 		Comment,
+		ChatMessage,
 		Inquiry,
 		Brand,
 		Alert,

@@ -48,6 +48,7 @@ export enum Message {
 	ASSISTANT_OFF = 'The assistant is not connected yet.',
 	ASSISTANT_BUSY = 'The assistant can not answer right now. Please try again in a moment.',
 	ASSISTANT_REFUSED = 'I can not help with that. Ask me about products, specs or budgets.',
+	CHAT_TOO_FAST = 'You are writing too fast. Please wait a few seconds.',
 	WRONG_ORDER_STATUS = 'The order can not move to this status.',
 	ORDER_NOT_FOUND = 'No order matches this order ID and email.',
 	CODE_SENT = 'If an account uses this email, we sent a 6 digit code to it.',

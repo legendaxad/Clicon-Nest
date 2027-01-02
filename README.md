@@ -12,10 +12,10 @@ NestJS monorepo with a GraphQL API and a batch server. The frontend lives in the
 
 ## Apps
 
-| App                 | Port | What it does                                                                          |
-| ------------------- | ---- | ------------------------------------------------------------------------------------- |
-| `apps/clicon-api`   | 3007 | GraphQL API on `/graphql` (HTTP and WebSocket), image uploads on `/uploads`           |
-| `apps/clicon-batch` | 3008 | Clears ended deals every 10 min, ranks products at 01:00, cancels stale orders hourly |
+| App                 | Port | What it does                                                                                           |
+| ------------------- | ---- | ------------------------------------------------------------------------------------------------------ |
+| `apps/clicon-api`   | 3007 | GraphQL API on `/graphql` (HTTP and WebSocket), chat WebSocket on `/chat`, image uploads on `/uploads` |
+| `apps/clicon-batch` | 3008 | Clears ended deals every 10 min, ranks products at 01:00, cancels stale orders hourly                  |
 
 ## Run locally
 
@@ -74,6 +74,13 @@ The people, stores, orders and reviews are made up. The product photos come from
 - It searches the real catalog through tools and can only show products that exist. Limits: 10 questions per minute for one visitor and `ASSISTANT_DAILY_LIMIT` answers a day for the store.
 - `AI_ASSISTANT_MODEL` is `claude-opus-5-5` and `AI_ASSISTANT_EFFORT` is `low` by default. With `claude-opus-5-6` Anthropic keeps the requests for 30 days, so a real shop would have to say that in its privacy text.
 
+## Live chat
+
+- One public room on its own WebSocket, `ws://localhost:3007/chat` (`src/socket/socket.gateway.ts`). GraphQL subscriptions keep their own socket on `/graphql`.
+- Every frame is JSON, `{ "event": "...", "data": {} }`. The website sends `join` (with the login token, or without one as a guest), `message` (`text`) and `remove` (`messageId`, admin only). The server sends `joined` (the last 50 messages), `message`, `remove`, `online` and `error`.
+- Guests read, signed-in members write. The token is checked again for every message, so a blocked member stops right away. Limits: 500 characters, 5 messages in 10 seconds for one member.
+- Messages are in the `chatMessages` collection. The people online are counted in memory, which is fine for one API process.
+
 ## Modules (`apps/clicon-api/src/components`)
 
 | Module                   | Main operations                                                                                     |
@@ -91,6 +98,7 @@ The people, stores, orders and reviews are made up. The product photos come from
 | alert, notification      | price drop and back in stock alerts, messages under the bell                                        |
 | brand                    | brand logos and texts for the store, managed by admins                                              |
 | assistant                | shopping assistant with Claude                                                                      |
+| chat                     | saved chat messages, used by `src/socket`                                                           |
 
 Errors use the `Message` enum in `apps/clicon-api/src/libs/enums/common.enum.ts`. Lists return `{ list, metaCounter }` and `limit` is capped (50 or 100).
 
