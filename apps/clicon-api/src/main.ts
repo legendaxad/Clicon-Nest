@@ -5,6 +5,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { LoggingInterceptor } from './libs/interceptor/Logging.interceptor';
 import graphqlUploadExpress from 'graphql-upload/graphqlUploadExpress.js';
 import * as express from 'express';
+import { WsAdapter } from '@nestjs/platform-ws';
 import { mkdirSync } from 'fs';
 import { availableUploadTargets } from './libs/config';
 
@@ -36,6 +37,8 @@ async function bootstrap() {
 	app.use(graphqlUploadExpress({ maxFileSize: 15000000, maxFiles: 10 }));
 	/** pictures get a new name on every upload, so browsers may keep them **/
 	app.use('/uploads', express.static('./uploads', { maxAge: '7d' }));
+	/** the chat on /chat; GraphQL subscriptions keep their own socket on /graphql **/
+	app.useWebSocketAdapter(new WsAdapter(app));
 	await app.listen(process.env.PORT_API ?? 3007);
 	console.log(`Application is running on: ${await app.getUrl()}`);
 }

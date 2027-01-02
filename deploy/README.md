@@ -52,6 +52,7 @@ If `up` cannot download the images, open them on GitHub (profile → Packages) a
   To send them, fill in the `MAIL_...` lines in `.env.prod` and run `./clicon.sh up`.
 - Card payment and the shopping assistant are off until their keys are in `.env.prod` (see the main README): `STRIPE_SECRET_KEY`,
   `STRIPE_WEBHOOK_SECRET` and `ANTHROPIC_API_KEY`. The Stripe webhook address is `https://api-clicon.legendaxad.org/payment/webhook`.
+- When `nginx/clicon.conf.template` changed, run `git -C ~/clicon pull && ~/clicon/deploy/clicon.sh nginx` once. A deploy does not do this. The live chat needs it: without it the chat window says that the chat is not answering.
 - Take it off the server: `./clicon.sh remove`.
 
 ## Update to version 2

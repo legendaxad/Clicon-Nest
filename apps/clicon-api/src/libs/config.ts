@@ -94,6 +94,15 @@ export const POINTS_MAX_SHARE = 0.5; // points pay at most half of the products
 export const ASSISTANT_DAILY_LIMIT = 500;
 export const ASSISTANT_MAX_STEPS = 6;
 
+/** CHAT: what one member can write in a window, and what one connection can ask **/
+export const CHAT_HISTORY = 50;
+export const CHAT_MAX_LENGTH = 500;
+export const CHAT_MAX_PAYLOAD = 8192; // bytes, a login token has to fit too
+export const CHAT_WINDOW_SECONDS = 10;
+export const CHAT_MESSAGES_PER_WINDOW = 5;
+export const CHAT_REQUESTS_PER_WINDOW = 30;
+export const CHAT_PING_SECONDS = 30;
+
 /** ALERTS **/
 export const MAX_ALERTS = 50;
 
@@ -144,6 +153,17 @@ export const lookupMember = {
 		localField: 'memberId',
 		foreignField: '_id',
 		pipeline: [{ $project: memberPrivateFields }],
+		as: 'memberData',
+	},
+};
+
+/** the chat is public, so only what everybody may see **/
+export const lookupChatMember = {
+	$lookup: {
+		from: 'members',
+		localField: 'memberId',
+		foreignField: '_id',
+		pipeline: [{ $project: { memberFullName: 1, memberImage: 1, memberType: 1 } }],
 		as: 'memberData',
 	},
 };

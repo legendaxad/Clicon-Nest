@@ -21,6 +21,7 @@ import { NotificationModule } from './notification/notification.module';
 import { AlertModule } from './alert/alert.module';
 import { BrandModule } from './brand/brand.module';
 import { AssistantModule } from './assistant/assistant.module';
+import { ChatModule } from './chat/chat.module';
 
 @Module({
 	imports: [
@@ -41,6 +42,7 @@ import { AssistantModule } from './assistant/assistant.module';
 		StatisticModule,
 		FollowModule,
 		AssistantModule,
+		ChatModule,
 		BrandModule,
 		AlertModule,
 		NotificationModule,
